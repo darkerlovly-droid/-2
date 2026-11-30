@@ -217,7 +217,9 @@ async function saveClient(){
   msg.className = 'msg success';
   msg.style.display = 'block';
   msg.innerHTML = 'تم حفظ العميل بنجاح ✅';
-
+setTimeout(() => {
+  msg.style.display = 'none';
+}, 3000);
 }
 
 </script>
