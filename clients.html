@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>العملاء</title>
 
 <style>
@@ -29,7 +28,6 @@ body{
 }
 
 h2{
-  margin-top:0;
   color:#1565c0;
 }
 
@@ -39,48 +37,37 @@ h2{
   gap:15px;
 }
 
-.form-grid label{
+.full-width{
+  grid-column:1 / -1;
+}
+
+label{
   display:block;
   margin-bottom:6px;
   font-weight:600;
 }
 
-.form-grid input,
-.form-grid select,
-.form-grid textarea{
+input,
+select,
+textarea{
   width:100%;
   padding:12px;
   border:1px solid #dcdcdc;
   border-radius:8px;
 }
 
-.form-grid textarea{
+textarea{
   min-height:100px;
-  resize:vertical;
-}
-
-.full-width{
-  grid-column:1 / -1;
-}
-
-.actions{
-  margin-top:20px;
 }
 
 button{
-  border:none;
-  border-radius:8px;
-  padding:12px 20px;
-  cursor:pointer;
-}
-
-#btn-save-client{
+  margin-top:20px;
   background:#1565c0;
-  color:#fff;
-}
-
-#btn-save-client:hover{
-  background:#0d47a1;
+  color:white;
+  border:none;
+  padding:12px 20px;
+  border-radius:8px;
+  cursor:pointer;
 }
 
 .msg{
@@ -100,98 +87,111 @@ button{
   color:#c62828;
 }
 
-@media(max-width:768px){
-
-.form-grid{
-  grid-template-columns:1fr;
-}
-
-}
-
 </style>
-
 </head>
 
 <body>
 
 <div class="card">
 
-  <h2>👥 العملاء</h2>
+<h2>👥 العملاء</h2>
 
-  <div class="form-grid">
+<div class="form-grid">
 
-    <div>
-      <label>الاسم *</label>
-      <input type="text" id="c_name">
-    </div>
+<div>
+<label>الاسم *</label>
+<input type="text" id="c_name">
+</div>
 
-    <div>
-      <label>الجوال *</label>
-      <input type="text" id="c_phone">
-    </div>
+<div>
+<label>الجوال *</label>
+<input type="text" id="c_phone">
+</div>
 
-    <div>
-      <label>البريد الإلكتروني</label>
-      <input type="email" id="c_email">
-    </div>
+<div>
+<label>البريد الإلكتروني</label>
+<input type="email" id="c_email">
+</div>
 
-    <div>
-      <label>المدينة</label>
-      <input type="text" id="c_city">
-    </div>
+<div>
+<label>المدينة</label>
+<input type="text" id="c_city">
+</div>
 
-    <div>
-      <label>الجنس</label>
-      <select id="c_gender">
-        <option value="">اختر</option>
-        <option>ذكر</option>
-        <option>أنثى</option>
-      </select>
-    </div>
+<div>
+<label>الجنس</label>
+<select id="c_gender">
+<option value="">اختر</option>
+<option>ذكر</option>
+<option>أنثى</option>
+</select>
+</div>
 
-    <div>
-      <label>حالة العميل</label>
-      <select id="c_status">
-        <option>جديد</option>
-        <option>نشط</option>
-        <option>تفاوض</option>
-        <option>متوقف</option>
-      </select>
-    </div>
+<div>
+<label>حالة العميل</label>
+<select id="c_status">
+<option>جديد</option>
+<option>نشط</option>
+<option>تفاوض</option>
+<option>متوقف</option>
+</select>
+</div>
 
-    <div class="full-width">
-      <label>الملاحظات</label>
-      <textarea id="c_notes"></textarea>
-    </div>
-
-  </div>
-
-  <div class="actions">
-    <button id="btn-save-client">
-      💾 حفظ العميل
-    </button>
-  </div>
-
-  <div id="msg" class="msg"></div>
+<div class="full-width">
+<label>الملاحظات</label>
+<textarea id="c_notes"></textarea>
+</div>
 
 </div>
+
+<button id="btn-save-client">
+💾 حفظ العميل
+</button>
+
+<div id="msg" class="msg"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
 
 <script>
 
 document
 .getElementById('btn-save-client')
-.addEventListener('click',() => {
+.addEventListener('click', saveClient);
 
-  const name =
-    document.getElementById('c_name').value.trim();
+async function saveClient(){
 
-  const phone =
-    document.getElementById('c_phone').value.trim();
+  const payload = {
 
-  if(!name || !phone){
+    name:
+      document.getElementById('c_name').value.trim(),
 
-    const msg =
-      document.getElementById('msg');
+    phone:
+      document.getElementById('c_phone').value.trim(),
+
+    email:
+      document.getElementById('c_email').value.trim(),
+
+    city:
+      document.getElementById('c_city').value.trim(),
+
+    gender:
+      document.getElementById('c_gender').value,
+
+    client_status:
+      document.getElementById('c_status').value,
+
+    notes:
+      document.getElementById('c_notes').value
+
+  };
+
+  const msg =
+    document.getElementById('msg');
+
+  if(!payload.name || !payload.phone){
 
     msg.className = 'msg error';
     msg.style.display = 'block';
@@ -200,17 +200,27 @@ document
     return;
   }
 
-  const msg =
-    document.getElementById('msg');
+  const { error } =
+    await supabaseClient
+      .from('clients')
+      .insert(payload);
+
+  if(error){
+
+    msg.className = 'msg error';
+    msg.style.display = 'block';
+    msg.innerHTML = error.message;
+
+    return;
+  }
 
   msg.className = 'msg success';
   msg.style.display = 'block';
-  msg.innerHTML = 'الواجهة جاهزة للربط مع Supabase ✅';
+  msg.innerHTML = 'تم حفظ العميل بنجاح ✅';
 
-});
+}
 
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js"></script>
+
 </body>
 </html>
