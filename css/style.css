@@ -1,0 +1,234 @@
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --primary: #0f3d5e;
+  --primary-hover: #0a2a42;
+  --accent: #d97706;
+  --text: #111827;
+  --muted: #4b5563;
+  --border: #d1d5db;
+  --success: #15803d;
+  --danger: #b91c1c;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* الشريط العلوي */
+header {
+  background-color: var(--primary);
+  color: #fff;
+  padding: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+nav a {
+  color: #fff;
+  text-decoration: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 17px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+nav a:hover, nav a.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.container {
+  max-width: 1350px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+/* البطاقات الإحصائية */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+
+.stat-card .num {
+  font-size: 34px;
+  font-weight: 900;
+  color: var(--primary);
+  margin: 8px 0;
+}
+
+.stat-card .label {
+  color: var(--muted);
+  font-size: 17px;
+}
+
+/* الصناديق والنماذج */
+.card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.card h2 {
+  margin-top: 0;
+  color: var(--primary);
+  font-size: 22px;
+  border-bottom: 2px solid var(--bg);
+  padding-bottom: 10px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+label {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+input, select, textarea {
+  padding: 12px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  background: #fff;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.btn {
+  padding: 12px 22px;
+  border: none;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+
+/* الجداول */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  background: #fff;
+}
+
+th, td {
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  text-align: right;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+th {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 800;
+}
+
+tr:nth-child(even) {
+  background: #f9fafb;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  color: #fff;
+  padding: 14px 24px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 800;
+  display: none;
+  z-index: 9999;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+}
