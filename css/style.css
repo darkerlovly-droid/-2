@@ -14,6 +14,7 @@
 * {
   box-sizing: border-box;
   font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -23,23 +24,28 @@ body {
   font-size: 18px;
   font-weight: 600;
   line-height: 1.6;
+  overflow-x: hidden;
 }
 
 /* الشريط العلوي */
 header {
   background-color: var(--primary);
   color: #fff;
-  padding: 16px 24px;
+  padding: 14px 20px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 header h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 800;
 }
 
@@ -52,12 +58,13 @@ nav {
 nav a {
   color: #fff;
   text-decoration: none;
-  padding: 10px 16px;
+  padding: 10px 15px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 17px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 16px;
   font-weight: 700;
   transition: 0.2s;
+  white-space: nowrap;
 }
 
 nav a:hover, nav a.active {
@@ -67,36 +74,36 @@ nav a:hover, nav a.active {
 
 .container {
   max-width: 1350px;
-  margin: 24px auto;
-  padding: 0 16px;
+  margin: 20px auto;
+  padding: 0 14px;
 }
 
 /* البطاقات الإحصائية */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
 }
 
 .stat-card {
   background: var(--surface);
   border: 2px solid var(--border);
   border-radius: 12px;
-  padding: 20px;
+  padding: 18px;
   text-align: center;
 }
 
 .stat-card .num {
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 900;
   color: var(--primary);
-  margin: 8px 0;
+  margin: 6px 0;
 }
 
 .stat-card .label {
   color: var(--muted);
-  font-size: 17px;
+  font-size: 16px;
 }
 
 /* الصناديق والنماذج */
@@ -104,14 +111,14 @@ nav a:hover, nav a.active {
   background: var(--surface);
   border: 2px solid var(--border);
   border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 24px;
+  padding: 18px;
+  margin-bottom: 20px;
 }
 
 .card h2 {
   margin-top: 0;
   color: var(--primary);
-  font-size: 22px;
+  font-size: 20px;
   border-bottom: 2px solid var(--bg);
   padding-bottom: 10px;
 }
@@ -135,10 +142,12 @@ label {
 }
 
 input, select, textarea {
-  padding: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
   border: 2px solid var(--border);
   border-radius: 8px;
-  font-size: 17px;
+  font-size: 17px; /* يمنع تكبير الشاشة التلقائي في الآيفون عند الكتابة */
   font-weight: 600;
   background: #fff;
 }
@@ -149,6 +158,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 .btn {
+  min-height: 48px;
   padding: 12px 22px;
   border: none;
   border-radius: 8px;
@@ -156,6 +166,9 @@ input:focus, select:focus, textarea:focus {
   font-weight: 800;
   cursor: pointer;
   transition: 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .btn-primary {
@@ -175,19 +188,23 @@ input:focus, select:focus, textarea:focus {
 .btn-danger {
   background: var(--danger);
   color: #fff;
-  padding: 8px 14px;
+  min-height: 38px;
+  padding: 6px 14px;
   font-size: 15px;
 }
 
 /* الجداول */
 .table-wrap {
+  width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 12px;
+  margin-top: 8px;
   background: #fff;
 }
 
@@ -221,14 +238,76 @@ tr:nth-child(even) {
 
 #toast {
   position: fixed;
-  bottom: 24px;
-  left: 24px;
+  bottom: 20px;
+  left: 20px;
+  right: 20px;
+  max-width: 420px;
+  margin: 0 auto;
+  text-align: center;
   color: #fff;
-  padding: 14px 24px;
+  padding: 14px 20px;
   border-radius: 10px;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   display: none;
   z-index: 9999;
   box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+}
+
+/* تحسينات خاصة لشاشة الجوال */
+@media (max-width: 768px) {
+  header {
+    padding: 12px 14px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  header h1 {
+    font-size: 20px;
+    text-align: center;
+  }
+
+  /* شريط تنقل أفقي قابل للسحب بالإصبع في الجوال */
+  nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    gap: 6px;
+  }
+
+  nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  nav a {
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr); /* بطاقتان في كل صف على الجوال */
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px 10px;
+  }
+
+  .stat-card .num {
+    font-size: 26px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr; /* حقل واحد بعرض الشاشة الكامل في الجوال */
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  form .btn {
+    width: 100%; /* زر الحفظ بعرض الشاشة لسهولة الضغط بالإبهام */
+  }
 }
