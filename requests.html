@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الطلبات العقارية | مكتب تواصل</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<header>
+  <h1>مكتب تواصل — الطلبات العقارية</h1>
+  <nav>
+    <a href="index.html">الرئيسية</a>
+    <a href="clients.html">العملاء</a>
+    <a href="listings.html">العقارات والعروض</a>
+    <a href="requests.html" class="active">الطلبات</a>
+    <a href="deals.html">الصفقات</a>
+    <a href="locations.html">المواقع</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>تسجيل طلب عقاري جديد</h2>
+    <form id="request-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>العميل صاحب الطلب *</label>
+          <select id="client_id" required></select>
+        </div>
+        <div class="form-group">
+          <label>نوع العقار المطلوب *</label>
+          <select id="property_type" required>
+            <option value="أرض">أرض</option>
+            <option value="فيلا">فيلا</option>
+            <option value="دبلكس">دبلكس</option>
+            <option value="شقة">شقة</option>
+            <option value="عمارة">عمارة</option>
+            <option value="استراحة / مزرعة">استراحة / مزرعة</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>المنطقة *</label>
+          <input type="text" id="region" value="القصيم" required>
+        </div>
+        <div class="form-group">
+          <label>المدينة *</label>
+          <input type="text" id="city" value="عنيزة" required>
+        </div>
+        <div class="form-group">
+          <label>الحي المفضل</label>
+          <input type="text" id="district" placeholder="مثال: حي الوفاء">
+        </div>
+        <div class="form-group">
+          <label>الميزانية من (ريال)</label>
+          <input type="number" id="budget_min">
+        </div>
+        <div class="form-group">
+          <label>الميزانية إلى (ريال)</label>
+          <input type="number" id="budget_max">
+        </div>
+        <div class="form-group">
+          <label>المساحة من (م²)</label>
+          <input type="number" id="area_min">
+        </div>
+        <div class="form-group">
+          <label>المساحة إلى (م²)</label>
+          <input type="number" id="area_max">
+        </div>
+        <div class="form-group">
+          <label>عدد الغرف</label>
+          <input type="number" id="rooms">
+        </div>
+        <div class="form-group">
+          <label>الواجهة المفضلة</label>
+          <select id="preferred_facade">
+            <option value="">أي واجهة</option>
+            <option value="شمالية">شمالية</option>
+            <option value="جنوبية">جنوبية</option>
+            <option value="شرقية">شرقية</option>
+            <option value="غربية">غربية</option>
+            <option value="زاوية / شارعين">زاوية / شارعين</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>حالة الطلب</label>
+          <select id="status">
+            <option value="مفتوح">مفتوح</option>
+            <option value="قيد التنفيذ">قيد التنفيذ</option>
+            <option value="مغلق">مغلق</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>ملاحظات إضافية</label>
+          <input type="text" id="notes">
+        </div>
+      </div>
+      <br>
+      <button type="submit" class="btn btn-primary">حفظ الطلب</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>قائمة الطلبات والمطابقة مع العروض</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>العميل</th>
+            <th>العقار</th>
+            <th>المدينة / الحي</th>
+            <th>الميزانية</th>
+            <th>المساحة</th>
+            <th>الواجهة</th>
+            <th>الحالة</th>
+            <th>العروض المطابقة</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="requests-table">
+          <tr><td colspan="10">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/config.js"></script>
+<script>
+  let clientsMap = {};
+  let activeListings = [];
+
+  async function initPage() {
+    const [clientsRes, listingsRes] = await Promise.all([
+      db.from('clients').select('id, name, phone').order('name'),
+      db.from('listings').select('*').eq('status', 'نشط')
+    ]);
+
+    activeListings = listingsRes.data || [];
+
+    if (clientsRes.data) {
+      const sel = document.getElementById('client_id');
+      clientsRes.data.forEach(c => {
+        clientsMap[c.id] = `${c.name} (${c.phone})`;
+        sel.innerHTML += `<option value="${c.id}">${c.name} (${c.phone})</option>`;
+      });
+    }
+
+    loadRequests();
+  }
+
+  function countMatches(req) {
+    return activeListings.filter(l => {
+      const sameType = l.property_type === req.property_type;
+      const sameCity = !req.city || !l.city || l.city.trim() === req.city.trim();
+      const withinBudget = !req.budget_max || !l.price_from || Number(l.price_from) <= Number(req.budget_max);
+      return sameType && sameCity && withinBudget;
+    }).length;
+  }
+
+  async function loadRequests() {
+    const { data, error } = await db.from('requests').select('*').order('id', { ascending: false });
+    if (error) {
+      showToast('خطأ في جلب الطلبات: ' + error.message, true);
+      return;
+    }
+
+    const tbody = document.getElementById('requests-table');
+    if (!data || data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10">لا توجد طلبات مسجلة حالياً</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = data.map(r => {
+      const matches = countMatches(r);
+      return `<tr>
+        <td>${r.id}</td>
+        <td>${clientsMap[r.client_id] || 'عميل #' + r.client_id}</td>
+        <td>${r.property_type}</td>
+        <td>${r.city} ${r.district ? '— ' + r.district : ''}</td>
+        <td>${formatMoney(r.budget_min)} إلى ${formatMoney(r.budget_max)}</td>
+        <td>${r.area_min || '—'} إلى ${r.area_max || '—'} م²</td>
+        <td>${r.preferred_facade || '—'}</td>
+        <td><span class="badge">${r.status}</span></td>
+        <td><strong style="color: ${matches > 0 ? '#15803d' : '#6b7280'}">${matches} عرض مطابق</strong></td>
+        <td><button class="btn btn-danger" onclick="deleteRequest(${r.id})">حذف</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  document.getElementById('request-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      client_id: Number(document.getElementById('client_id').value),
+      property_type: document.getElementById('property_type').value,
+      region: document.getElementById('region').value.trim(),
+      city: document.getElementById('city').value.trim(),
+      district: document.getElementById('district').value.trim() || null,
+      budget_min: document.getElementById('budget_min').value ? Number(document.getElementById('budget_min').value) : null,
+      budget_max: document.getElementById('budget_max').value ? Number(document.getElementById('budget_max').value) : null,
+      area_min: document.getElementById('area_min').value ? Number(document.getElementById('area_min').value) : null,
+      area_max: document.getElementById('area_max').value ? Number(document.getElementById('area_max').value) : null,
+      rooms: document.getElementById('rooms').value ? Number(document.getElementById('rooms').value) : null,
+      preferred_facade: document.getElementById('preferred_facade').value || null,
+      status: document.getElementById('status').value,
+      notes: document.getElementById('notes').value.trim() || null
+    };
+
+    const { error } = await db.from('requests').insert([payload]);
+    if (error) showToast('خطأ: ' + error.message, true);
+    else {
+      showToast('تم حفظ الطلب بنجاح');
+      e.target.reset();
+      document.getElementById('region').value = 'القصيم';
+      document.getElementById('city').value = 'عنيزة';
+      loadRequests();
+    }
+  });
+
+  async function deleteRequest(id) {
+    if (!confirm('هل تريد حذف هذا الطلب؟')) return;
+    const { error } = await db.from('requests').delete().eq('id', id);
+    if (error) showToast('خطأ: ' + error.message, true);
+    else {
+      showToast('تم حذف الطلب');
+      loadRequests();
+    }
+  }
+
+  initPage();
+</script>
+</body>
+</html>
