@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الصفقات والعمولات | مكتب تواصل</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<header>
+  <h1>مكتب تواصل — الصفقات والعمولات</h1>
+  <nav>
+    <a href="index.html">الرئيسية</a>
+    <a href="clients.html">العملاء</a>
+    <a href="listings.html">العقارات والعروض</a>
+    <a href="requests.html">الطلبات</a>
+    <a href="deals.html" class="active">الصفقات</a>
+    <a href="locations.html">المواقع</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">إجمالي قيمة الصفقات</div>
+      <div class="num" id="total-amount">0 ريال</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">إجمالي السعي / العمولات</div>
+      <div class="num" id="total-commission" style="color: #15803d;">0 ريال</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>تسجيل صفقة جديدة</h2>
+    <form id="deal-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>نوع الصفقة *</label>
+          <select id="deal_type" required>
+            <option value="بيع">بيع</option>
+            <option value="إيجار">إيجار</option>
+            <option value="وساطة مشتركة">وساطة مشتركة</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>العقار المرتبط</label>
+          <select id="listing_id">
+            <option value="">— اختر العقار —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>الطلب المرتبط</label>
+          <select id="request_id">
+            <option value="">— اختر الطلب (اختياري) —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>قيمة الصفقة (ريال) *</label>
+          <input type="number" id="amount" required placeholder="مثال: 850000">
+        </div>
+        <div class="form-group">
+          <label>السعي / العمولة (ريال)</label>
+          <input type="number" id="commission" placeholder="مثال: 21250">
+        </div>
+        <div class="form-group">
+          <label>تاريخ الصفقة *</label>
+          <input type="date" id="deal_date" required>
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>ملاحظات الصفقة</label>
+          <input type="text" id="notes" placeholder="رقم العقد، الأطراف، تفاصيل الدفع...">
+        </div>
+      </div>
+      <br>
+      <button type="submit" class="btn btn-primary">حفظ الصفقة</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>سجل الصفقات المنجزة</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>نوع الصفقة</th>
+            <th>رقم العقار</th>
+            <th>رقم الطلب</th>
+            <th>قيمة الصفقة</th>
+            <th>العمولة</th>
+            <th>تاريخ الصفقة</th>
+            <th>ملاحظات</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="deals-table">
+          <tr><td colspan="9">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/config.js"></script>
+<script>
+  document.getElementById('deal_date').valueAsDate = new Date();
+
+  async function initPage() {
+    const [listingsRes, requestsRes] = await Promise.all([
+      db.from('listings').select('id, property_type, city, district').order('id', { ascending: false }),
+      db.from('requests').select('id, property_type, city').order('id', { ascending: false })
+    ]);
+
+    if (listingsRes.data) {
+      const sel = document.getElementById('listing_id');
+      sel.innerHTML += listingsRes.data.map(l =>
+        `<option value="${l.id}">#${l.id} - ${l.property_type} (${l.city || ''} ${l.district || ''})</option>`
+      ).join('');
+    }
+
+    if (requestsRes.data) {
+      const sel = document.getElementById('request_id');
+      sel.innerHTML += requestsRes.data.map(r =>
+        `<option value="${r.id}">طلب #${r.id} - ${r.property_type} (${r.city})</option>`
+      ).join('');
+    }
+
+    loadDeals();
+  }
+
+  async function loadDeals() {
+    const { data, error } = await db.from('deals').select('*').order('id', { ascending: false });
+    if (error) {
+      showToast('خطأ في جلب الصفقات: ' + error.message, true);
+      return;
+    }
+
+    let sumAmount = 0;
+    let sumComm = 0;
+    (data || []).forEach(d => {
+      sumAmount += Number(d.amount || 0);
+      sumComm += Number(d.commission || 0);
+    });
+
+    document.getElementById('total-amount').textContent = formatMoney(sumAmount);
+    document.getElementById('total-commission').textContent = formatMoney(sumComm);
+
+    const tbody = document.getElementById('deals-table');
+    if (!data || data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9">لا توجد صفقات مسجلة بعد</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = data.map(d => `<tr>
+      <td>${d.id}</td>
+      <td><span class="badge">${d.deal_type || '—'}</span></td>
+      <td>${d.listing_id ? '#' + d.listing_id : '—'}</td>
+      <td>${d.request_id ? '#' + d.request_id : '—'}</td>
+      <td>${formatMoney(d.amount)}</td>
+      <td style="color: #15803d;">${formatMoney(d.commission)}</td>
+      <td>${d.deal_date || '—'}</td>
+      <td>${d.notes || '—'}</td>
+      <td><button class="btn btn-danger" onclick="deleteDeal(${d.id})">حذف</button></td>
+    </tr>`).join('');
+  }
+
+  document.getElementById('deal-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const listingId = document.getElementById('listing_id').value;
+    const requestId = document.getElementById('request_id').value;
+
+    const payload = {
+      deal_type: document.getElementById('deal_type').value,
+      listing_id: listingId ? Number(listingId) : null,
+      request_id: requestId ? Number(requestId) : null,
+      amount: Number(document.getElementById('amount').value),
+      commission: document.getElementById('commission').value ? Number(document.getElementById('commission').value) : null,
+      deal_date: document.getElementById('deal_date').value,
+      notes: document.getElementById('notes').value.trim() || null
+    };
+
+    const { error } = await db.from('deals').insert([payload]);
+    if (error) showToast('خطأ: ' + error.message, true);
+    else {
+      showToast('تم تسجيل الصفقة بنجاح');
+      e.target.reset();
+      document.getElementById('deal_date').valueAsDate = new Date();
+      loadDeals();
+    }
+  });
+
+  async function deleteDeal(id) {
+    if (!confirm('هل تريد حذف هذه الصفقة؟')) return;
+    const { error } = await db.from('deals').delete().eq('id', id);
+    if (error) showToast('خطأ: ' + error.message, true);
+    else {
+      showToast('تم حذف الصفقة');
+      loadDeals();
+    }
+  }
+
+  initPage();
+</script>
+</body>
+</html>
