@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>المواقع والأحياء | مكتب تواصل</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<header>
+  <h1>مكتب تواصل — إدارة المواقع والأحياء</h1>
+  <nav>
+    <a href="index.html">الرئيسية</a>
+    <a href="clients.html">العملاء</a>
+    <a href="listings.html">العقارات والعروض</a>
+    <a href="requests.html">الطلبات</a>
+    <a href="deals.html">الصفقات</a>
+    <a href="locations.html" class="active">المواقع</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>إضافة حي / موقع جديد</h2>
+    <form id="location-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>المنطقة *</label>
+          <input type="text" id="region" value="القصيم" required>
+        </div>
+        <div class="form-group">
+          <label>المدينة *</label>
+          <input type="text" id="city" value="عنيزة" required>
+        </div>
+        <div class="form-group">
+          <label>اسم الحي *</label>
+          <input type="text" id="district" required placeholder="مثال: حي الوفاء">
+        </div>
+      </div>
+      <br>
+      <button type="submit" class="btn btn-primary">حفظ الموقع</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>الأحياء والمواقع المسجلة</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>المنطقة</th>
+            <th>المدينة</th>
+            <th>الحي</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="locations-table">
+          <tr><td colspan="5">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/config.js"></script>
+<script>
+  async function loadLocations() {
+    const { data, error } = await db.from('locations').select('*').order('city').order('district');
+    if (error) {
+      showToast('خطأ في جلب المواقع: ' + error.message, true);
+      return;
+    }
+
+    const tbody = document.getElementById('locations-table');
+    if (!data || data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5">لا توجد مواقع مسجلة حالياً</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = data.map(loc => `<tr>
+      <td>${loc.id}</td>
+      <td>${loc.region || '—'}</td>
+      <td>${loc.city || '—'}</td>
+      <td>${loc.district || '—'}</td>
+      <td><button class="btn btn-danger" onclick="deleteLocation(${loc.id})">حذف</button></td>
+    </tr>`).join('');
+  }
+
+  document.getElementById('location-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      region: document.getElementById('region').value.trim(),
+      city: document.getElementById('city').value.trim(),
+      district: document.getElementById('district').value.trim()
+    };
+
+    const { error } = await db.from('locations').insert([payload]);
+    if (error) showToast('خطأ: ' + error.message, true);
+    else {
+      showToast('تمت إضافة الموقع بنجاح');
+      document.getElementById('district').value = '';
+      loadLocations();
+    }
+  });
+
+  async function deleteLocation(id) {
+    if (!confirm('هل تريد حذف هذا الموقع؟')) return;
+    const { error } = await db.from('locations').delete().eq('id', id);
+    if (error) showToast('خطأ: ' + error.message, true);
+    else {
+      showToast('تم حذف الموقع');
+      loadLocations();
+    }
+  }
+
+  loadLocations();
+</script>
+</body>
+</html>
