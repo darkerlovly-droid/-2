@@ -25,3 +25,20 @@ function showToast(msg, isError = false) {
   el.style.display = 'block';
   setTimeout(() => { el.style.display = 'none'; }, 3500);
 }
+async function refreshData(btn) {
+  const originalText = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = 'جاري التحديث...';
+  try {
+    if (typeof loadClients === 'function') await loadClients();
+    if (typeof loadListings === 'function') await loadListings();
+    if (typeof loadRequests === 'function') await loadRequests();
+    if (typeof loadDeals === 'function') await loadDeals();
+    if (typeof loadLocations === 'function') await loadLocations();
+    if (typeof loadDashboard === 'function') await loadDashboard();
+    showToast('تم تحديث البيانات من السحابة');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalText;
+  }
+}
