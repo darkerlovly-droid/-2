@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>العملاء | مكتب تواصل</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<header>
+  <h1>مكتب تواصل — إدارة العملاء</h1>
+  <nav>
+    <a href="index.html">الرئيسية</a>
+    <a href="clients.html" class="active">العملاء</a>
+    <a href="listings.html">العقارات والعروض</a>
+    <a href="requests.html">الطلبات</a>
+    <a href="deals.html">الصفقات</a>
+    <a href="locations.html">المواقع</a>
+  </nav>
+</header>
+
+<div class="container">
+  <!-- نموذج إضافة عميل -->
+  <div class="card">
+    <h2>إضافة عميل جديد</h2>
+    <form id="client-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>اسم العميل *</label>
+          <input type="text" id="name" required placeholder="الاسم الثلاثي">
+        </div>
+        <div class="form-group">
+          <label>رقم الجوال *</label>
+          <input type="tel" id="phone" required placeholder="05XXXXXXXX">
+        </div>
+        <div class="form-group">
+          <label>المدينة</label>
+          <input type="text" id="city" value="عنيزة">
+        </div>
+        <div class="form-group">
+          <label>نوع العميل</label>
+          <select id="client_type">
+            <option value="مشتري">مشتري</option>
+            <option value="بائع / مالك">بائع / مالك</option>
+            <option value="مستثمر">مستثمر</option>
+            <option value="مسوق / وسيط">مسوق / وسيط</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>حالة المتابعة</label>
+          <select id="client_status">
+            <option value="جديد">جديد</option>
+            <option value="مهتم">مهتم</option>
+            <option value="قيد التفاوض">قيد التفاوض</option>
+            <option value="مغلق">مغلق</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>البريد الإلكتروني</label>
+          <input type="email" id="email" placeholder="اختياري">
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>ملاحظات</label>
+          <input type="text" id="notes" placeholder="تفاصيل إضافية عن العميل...">
+        </div>
+      </div>
+      <br>
+      <button type="submit" class="btn btn-primary">حفظ العميل</button>
+    </form>
+  </div>
+
+  <!-- نموذج تسجيل تواصل مع عميل -->
+  <div class="card">
+    <h2>تسجيل تواصل جديد (اتصال / واتساب / زيارة)</h2>
+    <form id="contact-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>اختر العميل *</label>
+          <select id="contact_client_id" required></select>
+        </div>
+        <div class="form-group">
+          <label>نوع التواصل *</label>
+          <select id="contact_type" required>
+            <option value="اتصال هاتفي">اتصال هاتفي</option>
+            <option value="واتساب">واتساب</option>
+            <option value="زيارة مكتب">زيارة مكتب</option>
+            <option value="معاينة موقع">معاينة موقع</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>تاريخ التواصل *</label>
+          <input type="date" id="contact_date" required>
+        </div>
+        <div class="form-group">
+          <label>ملخص التواصل</label>
+          <input type="text" id="contact_notes" placeholder="ماذا تم في التواصل؟">
+        </div>
+      </div>
+      <br>
+      <button type="submit" class="btn btn-accent">إضافة لسجل التواصل</button>
+    </form>
+  </div>
+
+  <!-- جدول العملاء مع الإحصائيات من client_stats -->
+  <div class="card">
+    <h2>قائمة العملاء والإحصائيات</h2>
+    <input type="text" id="search-box" placeholder="ابحث بالاسم أو الجوال أو المدينة..." style="width: 100%; margin-bottom: 12px;">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>الاسم</th>
+            <th>الجوال</th>
+            <th>المدينة</th>
+            <th>النوع</th>
+            <th>الحالة</th>
+            <th>الاتصالات</th>
+            <th>العروض</th>
+            <th>الطلبات</th>
+            <th>الصفقات</th>
+            <th>إجمالي العمولات</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="clients-table">
+          <tr><td colspan="12">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/config.js"></script>
+<script>
+  let allClients = [];
+  document.getElementById('contact_date').valueAsDate = new Date();
+
+  async function loadClients() {
+    const { data, error } = await db.from('client_stats').select('*').order('id', { ascending: false });
+    if (error) {
+      showToast('خطأ في جلب البيانات: ' + error.message, true);
+      return;
+    }
+    allClients = data || [];
+    renderClients(allClients);
+
+    const select = document.getElementById('contact_client_id');
+    select.innerHTML = allClients.map(c => `<option value="${c.id}">${c.name} (${c.phone})</option>`).join('');
+  }
+
+  function renderClients(list) {
+    const tbody = document.getElementById('clients-table');
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="12">لا توجد نتائج مطابقة</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(c => `<tr>
+      <td>${c.id}</td>
+      <td>${c.name}</td>
+      <td dir="ltr">${c.phone}</td>
+      <td>${c.city || '—'}</td>
+      <td>${c.client_type || '—'}</td>
+      <td><span class="badge">${c.status || 'نشط'}</span></td>
+      <td>${c.contacts_count || 0}</td>
+      <td>${c.listings_count || 0}</td>
+      <td>${c.requests_count || 0}</td>
+      <td>${c.deals_count || 0}</td>
+      <td>${formatMoney(c.total_commission)}</td>
+      <td><button class="btn btn-danger" onclick="deleteClient(${c.id})">حذف</button></td>
+    </tr>`).join('');
+  }
+
+  // إضافة عميل
+  document.getElementById('client-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      name: document.getElementById('name').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      city: document.getElementById('city').value.trim() || null,
+      client_type: document.getElementById('client_type').value,
+      client_status: document.getElementById('client_status').value,
+      email: document.getElementById('email').value.trim() || null,
+      notes: document.getElementById('notes').value.trim() || null
+    };
+
+    const { error } = await db.from('clients').insert([payload]);
+    if (error) {
+      showToast('خطأ: ' + error.message, true);
+    } else {
+      showToast('تم حفظ العميل بنجاح');
+      e.target.reset();
+      document.getElementById('city').value = 'عنيزة';
+      loadClients();
+    }
+  });
+
+  // تسجيل تواصل
+  document.getElementById('contact-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const clientId = Number(document.getElementById('contact_client_id').value);
+    const payload = {
+      client_id: clientId,
+      contact_type: document.getElementById('contact_type').value,
+      contact_date: document.getElementById('contact_date').value,
+      notes: document.getElementById('contact_notes').value.trim() || null
+    };
+
+    const { error } = await db.from('client_contacts').insert([payload]);
+    if (error) {
+      showToast('خطأ: ' + error.message, true);
+    } else {
+      await db.from('clients').update({ last_contact: new Date().toISOString() }).eq('id', clientId);
+      showToast('تم تسجيل التواصل بنجاح');
+      document.getElementById('contact_notes').value = '';
+      loadClients();
+    }
+  });
+
+  // حذف عميل
+  async function deleteClient(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا العميل؟')) return;
+    const { error } = await db.from('clients').delete().eq('id', id);
+    if (error) showToast('خطأ في الحذف: ' + error.message, true);
+    else {
+      showToast('تم حذف العميل');
+      loadClients();
+    }
+  }
+
+  // البحث الفوري
+  document.getElementById('search-box').addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase();
+    const filtered = allClients.filter(c =>
+      (c.name && c.name.toLowerCase().includes(q)) ||
+      (c.phone && c.phone.includes(q)) ||
+      (c.city && c.city.toLowerCase().includes(q))
+    );
+    renderClients(filtered);
+  });
+
+  loadClients();
+</script>
+</body>
+</html>
