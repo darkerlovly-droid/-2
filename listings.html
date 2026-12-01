@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>العقارات والعروض | مكتب تواصل</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<header>
+  <h1>مكتب تواصل — العقارات والعروض</h1>
+  <nav>
+    <a href="index.html">الرئيسية</a>
+    <a href="clients.html">العملاء</a>
+    <a href="listings.html" class="active">العقارات والعروض</a>
+    <a href="requests.html">الطلبات</a>
+    <a href="deals.html">الصفقات</a>
+    <a href="locations.html">المواقع</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>إضافة عقار / عرض جديد</h2>
+    <form id="listing-form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>تصنيف العرض *</label>
+          <select id="listing_type" required>
+            <option value="عرض مباشر">عرض مباشر</option>
+            <option value="مسوق">مسوق</option>
+            <option value="مكتب وسيط">مكتب وسيط</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>الغرض *</label>
+          <select id="purpose" required>
+            <option value="بيع">بيع</option>
+            <option value="إيجار">إيجار</option>
+            <option value="استثمار">استثمار</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>نوع العقار *</label>
+          <select id="property_type" required>
+            <option value="أرض">أرض</option>
+            <option value="فيلا">فيلا</option>
+            <option value="دبلكس">دبلكس</option>
+            <option value="شقة">شقة</option>
+            <option value="عمارة">عمارة</option>
+            <option value="استراحة / مزرعة">استراحة / مزرعة</option>
+            <option value="محل / معرض">محل / معرض</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>المالك / العميل</label>
+          <select id="client_id">
+            <option value="">— بدون تحديد —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>المنطقة</label>
+          <input type="text" id="region" value="القصيم">
+        </div>
+        <div class="form-group">
+          <label>المدينة</label>
+          <input type="text" id="city" value="عنيزة">
+        </div>
+        <div class="form-group">
+          <label>الحي</label>
+          <input type="text" id="district" list="districts-list" placeholder="مثال: حي الوفاء">
+          <datalist id="districts-list"></datalist>
+        </div>
+        <div class="form-group">
+          <label>المساحة (م²)</label>
+          <input type="number" step="0.01" id="area" placeholder="مثال: 400">
+        </div>
+        <div class="form-group">
+          <label>عدد الغرف</label>
+          <input type="number" id="rooms" placeholder="اختياري">
+        </div>
+        <div class="form-group">
+          <label>السعر من (ريال)</label>
+          <input type="number" id="price_from" placeholder="السعر المطلوب أو الحد الأدنى">
+        </div>
+        <div class="form-group">
+          <label>السعر إلى (ريال)</label>
+          <input type="number" id="price_to" placeholder="اختياري">
+        </div>
+        <div class="form-group">
+          <label>الحالة</label>
+          <select id="status">
+            <option value="نشط">نشط</option>
+            <option value="محجوز">محجوز</option>
+            <option value="مباع">مباع</option>
+            <option value="مؤجر">مؤجر</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>رابط صورة العقار (اختياري)</label>
+          <input type="url" id="image_url" placeholder="https://...">
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>ملاحظات وتفاصيل العقار</label>
+          <input type="text" id="notes" placeholder="الواجهة، عرض الشارع، رقم القطعة...">
+        </div>
+      </div>
+      <br>
+      <button type="submit" class="btn btn-primary">حفظ العقار</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>قائمة العقارات المسجلة</h2>
+    <input type="text" id="search-box" placeholder="ابحث بنوع العقار أو الحي أو المدينة..." style="width: 100%; margin-bottom: 12px;">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>النوع</th>
+            <th>الغرض</th>
+            <th>التصنيف</th>
+            <th>المدينة</th>
+            <th>الحي</th>
+            <th>المساحة</th>
+            <th>الغرف</th>
+            <th>السعر</th>
+            <th>الحالة</th>
+            <th>ملاحظات</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="listings-table">
+          <tr><td colspan="12">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/config.js"></script>
+<script>
+  let allListings = [];
+
+  async function initPage() {
+    const [clientsRes, locRes] = await Promise.all([
+      db.from('clients').select('id, name, phone').order('name'),
+      db.from('locations').select('district')
+    ]);
+
+    if (clientsRes.data) {
+      const sel = document.getElementById('client_id');
+      sel.innerHTML += clientsRes.data.map(c => `<option value="${c.id}">${c.name} (${c.phone})</option>`).join('');
+    }
+
+    if (locRes.data) {
+      const uniqueDistricts = [...new Set(locRes.data.map(x => x.district).filter(Boolean))];
+      document.getElementById('districts-list').innerHTML = uniqueDistricts.map(d => `<option value="${d}">`).join('');
+    }
+
+    loadListings();
+  }
+
+  async function loadListings() {
+    const { data, error } = await db.from('listings').select('*').order('id', { ascending: false });
+    if (error) {
+      showToast('خطأ في جلب العقارات: ' + error.message, true);
+      return;
+    }
+    allListings = data || [];
+    renderListings(allListings);
+  }
+
+  function renderListings(list) {
+    const tbody = document.getElementById('listings-table');
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="12">لا توجد عقارات مسجلة</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(l => {
+      const priceText = l.price_to && l.price_to !== l.price_from
+        ? `${formatMoney(l.price_from)} - ${formatMoney(l.price_to)}`
+        : formatMoney(l.price_from);
+      return `<tr>
+        <td>${l.id}</td>
+        <td>${l.property_type}</td>
+        <td>${l.purpose || '—'}</td>
+        <td>${l.listing_type}</td>
+        <td>${l.city || '—'}</td>
+        <td>${l.district || '—'}</td>
+        <td>${l.area ? l.area + ' م²' : '—'}</td>
+        <td>${l.rooms ?? '—'}</td>
+        <td>${priceText}</td>
+        <td><span class="badge">${l.status || 'نشط'}</span></td>
+        <td>${l.notes || '—'}</td>
+        <td><button class="btn btn-danger" onclick="deleteListing(${l.id})">حذف</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  document.getElementById('listing-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const clientVal = document.getElementById('client_id').value;
+    const payload = {
+      listing_type: document.getElementById('listing_type').value,
+      purpose: document.getElementById('purpose').value,
+      property_type: document.getElementById('property_type').value,
+      client_id: clientVal ? Number(clientVal) : null,
+      region: document.getElementById('region').value.trim() || null,
+      city: document.getElementById('city').value.trim() || null,
+      district: document.getElementById('district').value.trim() || null,
+      area: document.getElementById('area').value ? Number(document.getElementById('area').value) : null,
+      rooms: document.getElementById('rooms').value ? Number(document.getElementById('rooms').value) : null,
+      price_from: document.getElementById('price_from').value ? Number(document.getElementById('price_from').value) : null,
+      price_to: document.getElementById('price_to').value ? Number(document.getElementById('price_to').value) : null,
+      status: document.getElementById('status').value,
+      notes: document.getElementById('notes').value.trim() || null
+    };
+
+    const { data, error } = await db.from('listings').insert([payload]).select();
+    if (error) {
+      showToast('خطأ: ' + error.message, true);
+      return;
+    }
+
+    const imgUrl = document.getElementById('image_url').value.trim();
+    if (imgUrl && data && data[0]) {
+      await db.from('listing_images').insert([{ listing_id: data[0].id, image_url: imgUrl }]);
+    }
+
+    showToast('تم حفظ العقار بنجاح');
+    e.target.reset();
+    document.getElementById('region').value = 'القصيم';
+    document.getElementById('city').value = 'عنيزة';
+    loadListings();
+  });
+
+  async function deleteListing(id) {
+    if (!confirm('هل تريد حذف هذا العقار؟')) return;
+    const { error } = await db.from('listings').delete().eq('id', id);
+    if (error) showToast('خطأ في الحذف: ' + error.message, true);
+    else {
+      showToast('تم حذف العقار');
+      loadListings();
+    }
+  }
+
+  document.getElementById('search-box').addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase();
+    renderListings(allListings.filter(l =>
+      (l.property_type && l.property_type.toLowerCase().includes(q)) ||
+      (l.district && l.district.toLowerCase().includes(q)) ||
+      (l.city && l.city.toLowerCase().includes(q))
+    ));
+  });
+
+  initPage();
+</script>
+</body>
+</html>
