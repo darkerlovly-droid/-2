@@ -36,9 +36,25 @@ async function refreshData(btn) {
     if (typeof loadDeals === 'function') await loadDeals();
     if (typeof loadLocations === 'function') await loadLocations();
     if (typeof loadDashboard === 'function') await loadDashboard();
+    if (typeof initPage === 'function' && typeof loadListings !== 'function' && typeof loadRequests !== 'function') await initPage();
     showToast('تم تحديث البيانات من السحابة');
   } finally {
     btn.disabled = false;
     btn.innerHTML = originalText;
   }
 }
+
+// حقن زر التحديث تلقائياً في شريط التنقل (Header) لجميع الصفحات
+document.addEventListener('DOMContentLoaded', () => {
+  const nav = document.querySelector('header nav');
+  if (nav && !document.getElementById('global-refresh-btn')) {
+    const btn = document.createElement('button');
+    btn.id = 'global-refresh-btn';
+    btn.type = 'button';
+    btn.className = 'btn btn-accent';
+    btn.style.marginRight = '10px';
+    btn.innerHTML = 'تحديث البيانات 🔄';
+    btn.onclick = () => refreshData(btn);
+    nav.appendChild(btn);
+  }
+});
