@@ -39,19 +39,26 @@
             <option value="شقة">شقة</option>
             <option value="عمارة">عمارة</option>
             <option value="استراحة / مزرعة">استراحة / مزرعة</option>
+            <option value="محل / معرض">محل / معرض</option>
           </select>
         </div>
         <div class="form-group">
           <label>المنطقة *</label>
-          <input type="text" id="region" value="القصيم" required>
+          <select id="region" required>
+            <option value="">— اختر المنطقة —</option>
+          </select>
         </div>
         <div class="form-group">
           <label>المدينة *</label>
-          <input type="text" id="city" value="عنيزة" required>
+          <select id="city" required>
+            <option value="">— اختر المدينة —</option>
+          </select>
         </div>
         <div class="form-group">
           <label>الحي المفضل</label>
-          <input type="text" id="district" placeholder="مثال: حي الوفاء">
+          <select id="district">
+            <option value="">— أي حي —</option>
+          </select>
         </div>
         <div class="form-group">
           <label>الميزانية من (ريال)</label>
@@ -134,11 +141,67 @@
 <script>
   let clientsMap = {};
   let activeListings = [];
+  let allLocations = [];
+
+  const regionSel = document.getElementById('region');
+  const citySel = document.getElementById('city');
+  const districtSel = document.getElementById('district');
+
+  function populateRegions(defaultRegion = 'القصيم', defaultCity = 'عنيزة') {
+    const regions = [...new Set(allLocations.map(x => x.region).filter(Boolean))].sort();
+    regionSel.innerHTML = '<option value="">— اختر المنطقة —</option>' +
+      regions.map(r => `<option value="${r}">${r}</option>`).join('');
+
+    if (regions.includes(defaultRegion)) {
+      regionSel.value = defaultRegion;
+      populateCities(defaultRegion, defaultCity);
+    }
+  }
+
+  function populateCities(selectedRegion, defaultCity = '') {
+    const cities = [...new Set(
+      allLocations
+        .filter(x => x.region === selectedRegion)
+        .map(x => x.city)
+        .filter(Boolean)
+    )].sort();
+
+    citySel.innerHTML = '<option value="">— اختر المدينة —</option>' +
+      cities.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    if (defaultCity && cities.includes(defaultCity)) {
+      citySel.value = defaultCity;
+      populateDistricts(selectedRegion, defaultCity);
+    } else {
+      districtSel.innerHTML = '<option value="">— أي حي —</option>';
+    }
+  }
+
+  function populateDistricts(selectedRegion, selectedCity) {
+    const districts = [...new Set(
+      allLocations
+        .filter(x => x.region === selectedRegion && x.city === selectedCity)
+        .map(x => x.district)
+        .filter(Boolean)
+    )].sort();
+
+    districtSel.innerHTML = '<option value="">— أي حي —</option>' +
+      districts.map(d => `<option value="${d}">${d}</option>`).join('');
+  }
+
+  regionSel.addEventListener('change', () => {
+    populateCities(regionSel.value);
+  });
+
+  citySel.addEventListener('change', () => {
+    populateDistricts(regionSel.value, citySel.value);
+  });
 
   async function initPage() {
-    const [clientsRes, listingsRes] = await Promise.all([
+    const [clientsRes, listingsRes, locRes] = await Promise.all([
       db.from('clients').select('id, name, phone').order('name'),
-      db.from('listings').select('*').eq('status', 'نشط')
+      db.from('listings').select('*').eq('status', 'نشط'),
+      db.from('locations').select('region, city, district').range(0, 1999)
     ]);
 
     activeListings = listingsRes.data || [];
@@ -151,6 +214,11 @@
       });
     }
 
+    if (locRes.data) {
+      allLocations = locRes.data;
+      populateRegions('القصيم', 'عنيزة');
+    }
+
     loadRequests();
   }
 
@@ -158,8 +226,9 @@
     return activeListings.filter(l => {
       const sameType = l.property_type === req.property_type;
       const sameCity = !req.city || !l.city || l.city.trim() === req.city.trim();
+      const sameDistrict = !req.district || !l.district || l.district.trim() === req.district.trim();
       const withinBudget = !req.budget_max || !l.price_from || Number(l.price_from) <= Number(req.budget_max);
-      return sameType && sameCity && withinBudget;
+      return sameType && sameCity && sameDistrict && withinBudget;
     }).length;
   }
 
@@ -198,9 +267,9 @@
     const payload = {
       client_id: Number(document.getElementById('client_id').value),
       property_type: document.getElementById('property_type').value,
-      region: document.getElementById('region').value.trim(),
-      city: document.getElementById('city').value.trim(),
-      district: document.getElementById('district').value.trim() || null,
+      region: regionSel.value,
+      city: citySel.value,
+      district: districtSel.value || null,
       budget_min: document.getElementById('budget_min').value ? Number(document.getElementById('budget_min').value) : null,
       budget_max: document.getElementById('budget_max').value ? Number(document.getElementById('budget_max').value) : null,
       area_min: document.getElementById('area_min').value ? Number(document.getElementById('area_min').value) : null,
@@ -216,8 +285,7 @@
     else {
       showToast('تم حفظ الطلب بنجاح');
       e.target.reset();
-      document.getElementById('region').value = 'القصيم';
-      document.getElementById('city').value = 'عنيزة';
+      populateRegions('القصيم', 'عنيزة');
       loadRequests();
     }
   });
