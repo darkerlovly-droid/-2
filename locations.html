@@ -363,17 +363,23 @@
       await loadLocations();
     }
   });
+async function deleteLocation(id) {
+  const target = allLocations.find(x => x.id === id);
+  const districtName = target ? (cleanText(target.district) || 'هذا الحي') : 'هذا الحي';
+  if (!confirm(`هل تريد حذف حي "${districtName}" من هذه المدينة فقط؟`)) return;
 
-  async function deleteLocation(id) {
-    if (!confirm('هل تريد حذف هذه المدينة وجميع أحيائها؟')) return;
-    const { error } = await db.from('locations').delete().eq('id', id);
-    if (error) {
-      showToast('خطأ في الحذف: ' + error.message, true);
-    } else {
-      showToast('تم حذف المدينة');
-      await loadLocations();
-    }
+  const { error } = await db
+    .from('locations')
+    .update({ district: null })
+    .eq('id', id);
+
+  if (error) {
+    showToast('خطأ في حذف الحي: ' + error.message, true);
+  } else {
+    showToast(`تم حذف حي "${districtName}" والإبقاء على المدينة`);
+    await loadLocations();
   }
+}
 
   regionInput.addEventListener('input', () => {
     updateCityDatalist();
