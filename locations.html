@@ -438,6 +438,23 @@ document.getElementById('location-form').addEventListener('submit', async (e) =>
       showToast(`تنبيه: مدينة "${city}" مسجلة مسبقاً تحت منطقة "${cleanText(existingSameCityOtherRegion.region)}"`, true);
       return;
     }
+  const normalizeGeo = (str) => cleanText(str)
+      .replace(/^منطقة\s+/u, '')
+      .replace(/[أإآ]/gu, 'ا')
+      .replace(/ة/gu, 'ه')
+      .replace(/ى/gu, 'ي');
+
+    // منع تكرار نفس (المنطقة + المدينة + الحي) الموجود مسبقاً
+    const duplicateExact = allLocations.find(x =>
+      normalizeGeo(x.region) === normalizeGeo(region) &&
+      normalizeGeo(x.city) === normalizeGeo(city) &&
+      normalizeGeo(x.district) === normalizeGeo(district)
+    );
+
+    if (duplicateExact) {
+      showToast(`تنبيه: "${region} — ${city}${district ? ' / ' + district : ''}" مسجل مسبقاً`, true);
+      return;
+    }
     const { error } = await db.from('locations').insert([{
       region,
       city,
