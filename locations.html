@@ -296,16 +296,31 @@
     renderTable();
   }
 
-  document.getElementById('location-form').addEventListener('submit', async (e) => {
+document.getElementById('location-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const region = cleanText(regionInput.value);
     const city = cleanText(cityInput.value);
-    const newDistrict = cleanText(districtInput.value);
+    const district = cleanText(districtInput.value);
 
     if (!region || !city) {
       showToast('يرجى إدخال المنطقة والمدينة', true);
       return;
     }
+
+    const { error } = await db.from('locations').insert([{
+      region,
+      city,
+      district: district || null
+    }]);
+
+    if (error) {
+      showToast('خطأ في الحفظ: ' + error.message, true);
+    } else {
+      showToast('تم حفظ الحي وظهوره في أول سطر');
+      districtInput.value = '';
+      await loadLocations();
+    }
+  });
 
     const existingCity = allLocations.find(x =>
       cleanText(x.region) === region &&
