@@ -3,14 +3,54 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>المواقع والأحياء | مكتب تواصل</title>
+  <title>إدارة المواقع والمدن | مكتب تواصل</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .summary-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    body.dark-mode .pill {
+      background: #334155;
+      color: #f1f5f9;
+    }
+    .district-tag {
+      display: inline-block;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 2px 8px;
+      margin: 2px;
+      font-size: 13px;
+    }
+    body.dark-mode .district-tag {
+      background: #0f172a;
+      border-color: #475569;
+      color: #e2e8f0;
+    }
+  </style>
 </head>
 <body>
 
 <header>
-  <h1>مكتب تواصل — إدارة المواقع والأحياء</h1>
+  <h1>مكتب تواصل — المواقع والمدن</h1>
   <nav>
     <a href="index.html">الرئيسية</a>
     <a href="clients.html">العملاء</a>
@@ -23,20 +63,22 @@
 
 <div class="container">
   <div class="card">
-    <h2>إضافة حي / موقع جديد</h2>
+    <h2>إضافة مدينة جديدة أو إضافة حي لمدينة مسجلة</h2>
     <form id="location-form">
       <div class="form-grid">
         <div class="form-group">
           <label>المنطقة *</label>
-          <input type="text" id="region" value="القصيم" required>
+          <input type="text" id="region" list="regions-list" placeholder="مثال: القصيم" required>
+          <datalist id="regions-list"></datalist>
         </div>
         <div class="form-group">
-          <label>المدينة *</label>
-          <input type="text" id="city" value="عنيزة" required>
+          <label>المدينة * (لا تتكرر داخل نفس المنطقة)</label>
+          <input type="text" id="city" list="cities-list" placeholder="مثال: عنيزة أو المذنب" required>
+          <datalist id="cities-list"></datalist>
         </div>
         <div class="form-group">
-          <label>اسم الحي *</label>
-          <input type="text" id="district" required placeholder="مثال: حي الوفاء">
+          <label>الحي (يُضاف إلى أحياء المدينة تلقائياً)</label>
+          <input type="text" id="district" placeholder="مثال: حي الوفاء">
         </div>
       </div>
       <br>
@@ -45,7 +87,20 @@
   </div>
 
   <div class="card">
-    <h2>الأحياء والمواقع المسجلة</h2>
+    <h2>قائمة المدن المسجلة (الأحدث أولاً — بدون تكرار)</h2>
+
+    <div class="summary-pills">
+      <span class="pill" id="count-regions">عدد المناطق: 0</span>
+      <span class="pill" id="count-cities">عدد المدن: 0</span>
+    </div>
+
+    <div class="filter-bar">
+      <select id="filter-region">
+        <option value="">كل المناطق</option>
+      </select>
+      <input type="text" id="search-input" placeholder="ابحث باسم المنطقة أو المدينة أو الحي...">
+    </div>
+
     <div class="table-wrap">
       <table>
         <thead>
@@ -53,7 +108,7 @@
             <th>#</th>
             <th>المنطقة</th>
             <th>المدينة</th>
-            <th>الحي</th>
+            <th>الأحياء التابعة للمدينة</th>
             <th>إجراء</th>
           </tr>
         </thead>
@@ -69,54 +124,192 @@
 
 <script src="js/config.js"></script>
 <script>
+  let allLocations = [];
+
+  const regionInput = document.getElementById('region');
+  const cityInput = document.getElementById('city');
+  const districtInput = document.getElementById('district');
+  const filterRegion = document.getElementById('filter-region');
+  const searchInput = document.getElementById('search-input');
+
+  function cleanText(val) {
+    return (val || '').trim().replace(/\s+/g, ' ');
+  }
+
+  function parseDistricts(districtStr) {
+    if (!districtStr) return [];
+    return [...new Set(
+      districtStr
+        .split(/[،,]/)
+        .map(d => cleanText(d))
+        .filter(Boolean)
+    )];
+  }
+
+  function updateSuggestionsAndFilters() {
+    const regions = [...new Set(allLocations.map(x => cleanText(x.region)).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'ar'));
+
+    document.getElementById('count-regions').textContent = `عدد المناطق: ${regions.length}`;
+    document.getElementById('count-cities').textContent = `عدد المدن: ${allLocations.length}`;
+
+    document.getElementById('regions-list').innerHTML = regions
+      .map(r => `<option value="${r}">`).join('');
+
+    updateCityDatalist();
+
+    const prevRegion = filterRegion.value;
+    filterRegion.innerHTML = '<option value="">كل المناطق</option>' +
+      regions.map(r => `<option value="${r}">${r}</option>`).join('');
+    if (regions.includes(prevRegion)) filterRegion.value = prevRegion;
+  }
+
+  function updateCityDatalist() {
+    const selectedRegion = cleanText(regionInput.value);
+    const filtered = selectedRegion
+      ? allLocations.filter(x => cleanText(x.region) === selectedRegion)
+      : allLocations;
+
+    const cities = [...new Set(filtered.map(x => cleanText(x.city)).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'ar'));
+
+    document.getElementById('cities-list').innerHTML = cities
+      .map(c => `<option value="${c}">`).join('');
+  }
+
+  function renderTable() {
+    const reg = filterRegion.value;
+    const q = cleanText(searchInput.value).toLowerCase();
+
+    const rows = allLocations.filter(item => {
+      const r = cleanText(item.region);
+      const c = cleanText(item.city);
+      const d = cleanText(item.district);
+
+      if (reg && r !== reg) return false;
+      if (q && !`${r} ${c} ${d}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const tbody = document.getElementById('locations-table');
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5">لا توجد مدن مطابقة للبحث</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map(loc => {
+      const districts = parseDistricts(loc.district);
+      const districtsHtml = districts.length > 0
+        ? districts.map(d => `<span class="district-tag">${d}</span>`).join(' ')
+        : '<span style="color:#94a3b8;">—</span>';
+
+      return `
+        <tr>
+          <td>${loc.id}</td>
+          <td>${cleanText(loc.region) || '—'}</td>
+          <td><strong>${cleanText(loc.city) || '—'}</strong></td>
+          <td>${districtsHtml}</td>
+          <td><button type="button" class="btn btn-danger" onclick="deleteLocation(${loc.id})">حذف المدينة</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
   async function loadLocations() {
-    const { data, error } = await db.from('locations').select('*').order('city').order('district');
+    const { data, error } = await db
+      .from('locations')
+      .select('*')
+      .order('id', { ascending: false })
+      .range(0, 2999);
+
     if (error) {
       showToast('خطأ في جلب المواقع: ' + error.message, true);
       return;
     }
 
-    const tbody = document.getElementById('locations-table');
-    if (!data || data.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5">لا توجد مواقع مسجلة حالياً</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = data.map(loc => `<tr>
-      <td>${loc.id}</td>
-      <td>${loc.region || '—'}</td>
-      <td>${loc.city || '—'}</td>
-      <td>${loc.district || '—'}</td>
-      <td><button class="btn btn-danger" onclick="deleteLocation(${loc.id})">حذف</button></td>
-    </tr>`).join('');
+    allLocations = data || [];
+    updateSuggestionsAndFilters();
+    renderTable();
   }
 
   document.getElementById('location-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const region = cleanText(regionInput.value);
+    const city = cleanText(cityInput.value);
+    const newDistrict = cleanText(districtInput.value);
+
+    if (!region || !city) {
+      showToast('يرجى إدخال المنطقة والمدينة', true);
+      return;
+    }
+
+    // البحث هل المنطقة والمدينة مسجلتان مسبقاً؟
+    const existingCity = allLocations.find(x =>
+      cleanText(x.region) === region &&
+      cleanText(x.city) === city
+    );
+
+    if (existingCity) {
+      // المدينة موجودة مسبقاً: لا نكرر السجل
+      if (!newDistrict) {
+        showToast(`مدينة "${city}" في منطقة "${region}" مسجلة مسبقاً ولا يمكن تكرارها`, true);
+        return;
+      }
+
+      const currentDistricts = parseDistricts(existingCity.district);
+      if (currentDistricts.includes(newDistrict)) {
+        showToast(`حي "${newDistrict}" مسجل مسبقاً ضمن مدينة "${city}"`, true);
+        return;
+      }
+
+      // دمج الحي الجديد داخل سجل المدينة نفسه
+      const updatedDistricts = [...currentDistricts, newDistrict].join('، ');
+      const { error } = await db
+        .from('locations')
+        .update({ district: updatedDistricts })
+        .eq('id', existingCity.id);
+
+      if (error) {
+        showToast('خطأ في إضافة الحي: ' + error.message, true);
+      } else {
+        showToast(`تمت إضافة حي "${newDistrict}" إلى مدينة "${city}" دون تكرار المدينة`);
+        districtInput.value = '';
+        await loadLocations();
+      }
+      return;
+    }
+
+    // مدينة جديدة: إضافتها كسجل جديد في أعلى الجدول
     const payload = {
-      region: document.getElementById('region').value.trim(),
-      city: document.getElementById('city').value.trim(),
-      district: document.getElementById('district').value.trim()
+      region,
+      city,
+      district: newDistrict || null
     };
 
     const { error } = await db.from('locations').insert([payload]);
-    if (error) showToast('خطأ: ' + error.message, true);
-    else {
-      showToast('تمت إضافة الموقع بنجاح');
-      document.getElementById('district').value = '';
-      loadLocations();
+    if (error) {
+      showToast('خطأ في الحفظ: ' + error.message, true);
+    } else {
+      showToast(`تم حفظ مدينة "${city}" في أول الجدول`);
+      districtInput.value = '';
+      await loadLocations();
     }
   });
 
   async function deleteLocation(id) {
-    if (!confirm('هل تريد حذف هذا الموقع؟')) return;
+    if (!confirm('هل تريد حذف هذه المدينة وجميع أحيائها؟')) return;
     const { error } = await db.from('locations').delete().eq('id', id);
-    if (error) showToast('خطأ: ' + error.message, true);
-    else {
-      showToast('تم حذف الموقع');
-      loadLocations();
+    if (error) {
+      showToast('خطأ في الحذف: ' + error.message, true);
+    } else {
+      showToast('تم حذف المدينة');
+      await loadLocations();
     }
   }
+
+  regionInput.addEventListener('input', updateCityDatalist);
+  filterRegion.addEventListener('change', renderTable);
+  searchInput.addEventListener('input', renderTable);
 
   loadLocations();
 </script>
