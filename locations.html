@@ -177,7 +177,7 @@
       .map(c => `<option value="${c}">`).join('');
   }
 
-  function renderTable() {
+ function renderTable() {
     const reg = filterRegion.value;
     const q = cleanText(searchInput.value).toLowerCase();
 
@@ -199,8 +199,9 @@
 
     tbody.innerHTML = rows.map(loc => {
       const districts = parseDistricts(loc.district);
-      const districtsHtml = districts.length > 0
-        ? districts.map(d => `<span class="district-tag">${d}</span>`).join(' ')
+      const lastDistrict = districts.length > 0 ? districts[districts.length - 1] : '';
+      const districtsHtml = lastDistrict
+        ? `<span class="district-tag">${lastDistrict}</span>`
         : '<span style="color:#94a3b8;">—</span>';
 
       return `
