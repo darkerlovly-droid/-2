@@ -316,7 +316,7 @@ document.getElementById('location-form').addEventListener('submit', async (e) =>
     if (error) {
       showToast('خطأ في الحفظ: ' + error.message, true);
     } else {
-      showToast('تم حفظ الحي وظهوره في أول سطر');
+ showToast('تم حفظ الحي وظهوره في أول سطر');
       districtInput.value = '';
       await loadLocations();
     }
