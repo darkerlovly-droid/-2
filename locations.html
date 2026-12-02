@@ -321,21 +321,25 @@ showToast('تم حفظ الحي وظهوره في أول سطر');
       await loadLocations();
     }
   });
-
   async function deleteLocation(id) {
     const target = allLocations.find(x => x.id === id);
-    const districtName = target ? (cleanText(target.district) || 'هذا الحي') : 'هذا الحي';
-    if (!confirm(`هل تريد حذف حي "${districtName}" من هذه المدينة فقط؟`)) return;
+    const label = target
+      ? `${cleanText(target.region)} — ${cleanText(target.city)}${cleanText(target.district) ? ' (' + cleanText(target.district) + ')' : ''}`
+      : `السجل #${id}`;
+
+    if (!confirm(`هل تريد حذف هذا السجل بالكامل: ${label}؟`)) {
+      return;
+    }
 
     const { error } = await db
       .from('locations')
-      .update({ district: null })
+      .delete()
       .eq('id', id);
 
     if (error) {
-      showToast('خطأ في حذف الحي: ' + error.message, true);
+      showToast('خطأ في الحذف: ' + error.message, true);
     } else {
-      showToast(`تم حذف حي "${districtName}" والإبقاء على المدينة`);
+      showToast('تم حذف السجل بالكامل');
       await loadLocations();
     }
   }
