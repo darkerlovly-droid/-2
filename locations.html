@@ -316,85 +316,29 @@ document.getElementById('location-form').addEventListener('submit', async (e) =>
     if (error) {
       showToast('خطأ في الحفظ: ' + error.message, true);
     } else {
- showToast('تم حفظ الحي وظهوره في أول سطر');
+showToast('تم حفظ الحي وظهوره في أول سطر');
       districtInput.value = '';
       await loadLocations();
     }
   });
 
-    const existingCity = allLocations.find(x =>
-      cleanText(x.region) === region &&
-      cleanText(x.city) === city
-    );
+  async function deleteLocation(id) {
+    const target = allLocations.find(x => x.id === id);
+    const districtName = target ? (cleanText(target.district) || 'هذا الحي') : 'هذا الحي';
+    if (!confirm(`هل تريد حذف حي "${districtName}" من هذه المدينة فقط؟`)) return;
 
-    if (existingCity) {
-      const currentDistricts = parseDistricts(existingCity.district);
-      if (newDistrict && currentDistricts.includes(newDistrict)) {
-        showToast(`حي "${newDistrict}" مسجل مسبقاً ضمن مدينة "${city}"`, true);
-        return;
-      }
-
-      const mergedDistricts = newDistrict
-        ? [...currentDistricts, newDistrict].join('، ')
-        : (existingCity.district || null);
-
-      // حذف السجل القديم وإعادة إدراجه بالبيانات المدمجة ليأخذ أحدث ID ويظهر في أول سطر فوراً
-      const { error: delErr } = await db.from('locations').delete().eq('id', existingCity.id);
-      if (delErr) {
-        showToast('خطأ أثناء التحديث: ' + delErr.message, true);
-        return;
-      }
-
-      const { error: insErr } = await db.from('locations').insert([{
-        region,
-        city,
-        district: mergedDistricts
-      }]);
-
-      if (insErr) {
-        showToast('خطأ في الحفظ: ' + insErr.message, true);
-      } else {
-        showToast(newDistrict
-          ? `تمت إضافة "${newDistrict}" ورفع مدينة "${city}" لأول سطر`
-          : `تم رفع مدينة "${city}" لأول سطر`);
-        districtInput.value = '';
-        await loadLocations();
-      }
-      return;
-    }
-
-    // مدينة جديدة كلياً
-    const { error } = await db.from('locations').insert([{
-      region,
-      city,
-      district: newDistrict || null
-    }]);
+    const { error } = await db
+      .from('locations')
+      .update({ district: null })
+      .eq('id', id);
 
     if (error) {
-      showToast('خطأ في الحفظ: ' + error.message, true);
+      showToast('خطأ في حذف الحي: ' + error.message, true);
     } else {
-      showToast(`تم حفظ مدينة "${city}" في أول سطر`);
-      districtInput.value = '';
+      showToast(`تم حذف حي "${districtName}" والإبقاء على المدينة`);
       await loadLocations();
     }
-  });
-async function deleteLocation(id) {
-  const target = allLocations.find(x => x.id === id);
-  const districtName = target ? (cleanText(target.district) || 'هذا الحي') : 'هذا الحي';
-  if (!confirm(`هل تريد حذف حي "${districtName}" من هذه المدينة فقط؟`)) return;
-
-  const { error } = await db
-    .from('locations')
-    .update({ district: null })
-    .eq('id', id);
-
-  if (error) {
-    showToast('خطأ في حذف الحي: ' + error.message, true);
-  } else {
-    showToast(`تم حذف حي "${districtName}" والإبقاء على المدينة`);
-    await loadLocations();
   }
-}
 
   regionInput.addEventListener('input', () => {
     updateCityDatalist();
