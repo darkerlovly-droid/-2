@@ -311,3 +311,53 @@ tr:nth-child(even) {
     width: 100%; /* زر الحفظ بعرض الشاشة لسهولة الضغط بالإبهام */
   }
 }
+/* الوضع الداكن (Dark Mode) — يعمل على اللاب توب والجوال */
+body.dark-mode {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+body.dark-mode .card,
+body.dark-mode .modal-box,
+body.dark-mode .info-box,
+body.dark-mode .offer-card {
+  background-color: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode label,
+body.dark-mode .info-line {
+  color: #f1f5f9;
+}
+
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
+body.dark-mode table th {
+  background-color: #0b1120;
+  color: #f8fafc;
+}
+
+body.dark-mode table td {
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+body.dark-mode table tr:nth-child(even) {
+  background-color: #172033;
+}
+
+body.dark-mode .badge {
+  background-color: #1e3a5f;
+  color: #93c5fd;
+}
