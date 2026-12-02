@@ -45,6 +45,18 @@
       border-color: #475569;
       color: #e2e8f0;
     }
+    .existing-districts-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      display: none;
+    }
+    body.dark-mode .existing-districts-box {
+      background: #0f172a;
+      border-color: #475569;
+    }
   </style>
 </head>
 <body>
@@ -63,7 +75,7 @@
 
 <div class="container">
   <div class="card">
-    <h2>إضافة مدينة جديدة أو إضافة حي لمدينة مسجلة</h2>
+    <h2>إضافة موقع أو حي (يُرفع لأول سطر وتُعرض أحياء المدينة تلقائياً)</h2>
     <form id="location-form">
       <div class="form-grid">
         <div class="form-group">
@@ -72,17 +84,25 @@
           <datalist id="regions-list"></datalist>
         </div>
         <div class="form-group">
-          <label>المدينة * (لا تتكرر داخل نفس المنطقة)</label>
+          <label>المدينة *</label>
           <input type="text" id="city" list="cities-list" placeholder="مثال: عنيزة أو المذنب" required>
           <datalist id="cities-list"></datalist>
         </div>
         <div class="form-group">
-          <label>الحي (يُضاف إلى أحياء المدينة تلقائياً)</label>
-          <input type="text" id="district" placeholder="مثال: حي الوفاء">
+          <label>الحي الجديد</label>
+          <input type="text" id="district" list="districts-list" placeholder="اكتب اسم الحي الجديد...">
+          <datalist id="districts-list"></datalist>
         </div>
       </div>
+
+      <!-- صندوق عرض الأحياء القديمة المسجلة لنفس المنطقة والمدينة فور كتابتهما -->
+      <div id="existing-districts-box" class="existing-districts-box">
+        <div id="existing-districts-title" style="font-weight:bold; margin-bottom:6px; font-size:13px;"></div>
+        <div id="existing-districts-tags"></div>
+      </div>
+
       <br>
-      <button type="submit" class="btn btn-primary">حفظ الموقع</button>
+      <button type="submit" class="btn btn-primary">حفظ في أول سطر</button>
     </form>
   </div>
 
@@ -108,7 +128,7 @@
             <th>#</th>
             <th>المنطقة</th>
             <th>المدينة</th>
-            <th>الأحياء التابعة للمدينة</th>
+            <th>الحي الأخير</th>
             <th>إجراء</th>
           </tr>
         </thead>
@@ -131,6 +151,7 @@
   const districtInput = document.getElementById('district');
   const filterRegion = document.getElementById('filter-region');
   const searchInput = document.getElementById('search-input');
+  const existingBox = document.getElementById('existing-districts-box');
 
   function cleanText(val) {
     return (val || '').trim().replace(/\s+/g, ' ');
@@ -144,6 +165,47 @@
         .map(d => cleanText(d))
         .filter(Boolean)
     )];
+  }
+
+  // إظهار الأحياء القديمة لنفس المنطقة والمدينة فور كتابتهما
+  function showExistingDistrictsPreview() {
+    const reg = cleanText(regionInput.value);
+    const cit = cleanText(cityInput.value);
+    const listEl = document.getElementById('districts-list');
+
+    if (!reg || !cit) {
+      existingBox.style.display = 'none';
+      listEl.innerHTML = '';
+      return;
+    }
+
+    const match = allLocations.find(x =>
+      cleanText(x.region) === reg && cleanText(x.city) === cit
+    );
+
+    if (!match) {
+      existingBox.style.display = 'block';
+      document.getElementById('existing-districts-title').textContent =
+        `مدينة "${cit}" (${reg}) جديدة — ستُضاف في أول سطر عند الحفظ.`;
+      document.getElementById('existing-districts-tags').innerHTML = '';
+      listEl.innerHTML = '';
+      return;
+    }
+
+    const oldDistricts = parseDistricts(match.district);
+    listEl.innerHTML = oldDistricts.map(d => `<option value="${d}">`).join('');
+
+    existingBox.style.display = 'block';
+    if (oldDistricts.length > 0) {
+      document.getElementById('existing-districts-title').textContent =
+        `الأحياء المسجلة مسبقاً في ${cit} (${reg}) — (${oldDistricts.length} حي):`;
+      document.getElementById('existing-districts-tags').innerHTML =
+        oldDistricts.map(d => `<span class="district-tag">${d}</span>`).join(' ');
+    } else {
+      document.getElementById('existing-districts-title').textContent =
+        `مدينة "${cit}" (${reg}) مسجلة مسبقاً ولا تحتوي على أحياء بعد.`;
+      document.getElementById('existing-districts-tags').innerHTML = '';
+    }
   }
 
   function updateSuggestionsAndFilters() {
@@ -177,7 +239,7 @@
       .map(c => `<option value="${c}">`).join('');
   }
 
- function renderTable() {
+  function renderTable() {
     const reg = filterRegion.value;
     const q = cleanText(searchInput.value).toLowerCase();
 
@@ -230,6 +292,7 @@
 
     allLocations = data || [];
     updateSuggestionsAndFilters();
+    showExistingDistrictsPreview();
     renderTable();
   }
 
@@ -244,54 +307,58 @@
       return;
     }
 
-    // البحث هل المنطقة والمدينة مسجلتان مسبقاً؟
     const existingCity = allLocations.find(x =>
       cleanText(x.region) === region &&
       cleanText(x.city) === city
     );
 
     if (existingCity) {
-      // المدينة موجودة مسبقاً: لا نكرر السجل
-      if (!newDistrict) {
-        showToast(`مدينة "${city}" في منطقة "${region}" مسجلة مسبقاً ولا يمكن تكرارها`, true);
-        return;
-      }
-
       const currentDistricts = parseDistricts(existingCity.district);
-      if (currentDistricts.includes(newDistrict)) {
+      if (newDistrict && currentDistricts.includes(newDistrict)) {
         showToast(`حي "${newDistrict}" مسجل مسبقاً ضمن مدينة "${city}"`, true);
         return;
       }
 
-      // دمج الحي الجديد داخل سجل المدينة نفسه
-      const updatedDistricts = [...currentDistricts, newDistrict].join('، ');
-      const { error } = await db
-        .from('locations')
-        .update({ district: updatedDistricts })
-        .eq('id', existingCity.id);
+      const mergedDistricts = newDistrict
+        ? [...currentDistricts, newDistrict].join('، ')
+        : (existingCity.district || null);
 
-      if (error) {
-        showToast('خطأ في إضافة الحي: ' + error.message, true);
+      // حذف السجل القديم وإعادة إدراجه بالبيانات المدمجة ليأخذ أحدث ID ويظهر في أول سطر فوراً
+      const { error: delErr } = await db.from('locations').delete().eq('id', existingCity.id);
+      if (delErr) {
+        showToast('خطأ أثناء التحديث: ' + delErr.message, true);
+        return;
+      }
+
+      const { error: insErr } = await db.from('locations').insert([{
+        region,
+        city,
+        district: mergedDistricts
+      }]);
+
+      if (insErr) {
+        showToast('خطأ في الحفظ: ' + insErr.message, true);
       } else {
-        showToast(`تمت إضافة حي "${newDistrict}" إلى مدينة "${city}" دون تكرار المدينة`);
+        showToast(newDistrict
+          ? `تمت إضافة "${newDistrict}" ورفع مدينة "${city}" لأول سطر`
+          : `تم رفع مدينة "${city}" لأول سطر`);
         districtInput.value = '';
         await loadLocations();
       }
       return;
     }
 
-    // مدينة جديدة: إضافتها كسجل جديد في أعلى الجدول
-    const payload = {
+    // مدينة جديدة كلياً
+    const { error } = await db.from('locations').insert([{
       region,
       city,
       district: newDistrict || null
-    };
+    }]);
 
-    const { error } = await db.from('locations').insert([payload]);
     if (error) {
       showToast('خطأ في الحفظ: ' + error.message, true);
     } else {
-      showToast(`تم حفظ مدينة "${city}" في أول الجدول`);
+      showToast(`تم حفظ مدينة "${city}" في أول سطر`);
       districtInput.value = '';
       await loadLocations();
     }
@@ -308,7 +375,11 @@
     }
   }
 
-  regionInput.addEventListener('input', updateCityDatalist);
+  regionInput.addEventListener('input', () => {
+    updateCityDatalist();
+    showExistingDistrictsPreview();
+  });
+  cityInput.addEventListener('input', showExistingDistrictsPreview);
   filterRegion.addEventListener('change', renderTable);
   searchInput.addEventListener('input', renderTable);
 
