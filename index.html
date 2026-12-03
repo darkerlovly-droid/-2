@@ -3,73 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>الرئيسية | مكتب تواصل</title>
+  <title>الرئيسية والمتطابقات | مكتب تواصل</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px;
-      margin-top: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
     }
     .stat-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #cbd5e1;
       border-radius: 12px;
-      padding: 20px;
-      text-decoration: none;
-      color: #0f172a;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    }
-    .stat-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-      border-color: #0284c7;
+      padding: 14px 16px;
     }
     body.dark-mode .stat-card {
       background: #1e293b;
       border-color: #334155;
-      color: #f8fafc;
-    }
-    body.dark-mode .stat-card:hover {
-      border-color: #38bdf8;
     }
     .stat-label {
-      font-size: 15px;
-      font-weight: bold;
-      color: #475569;
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 6px;
     }
     body.dark-mode .stat-label {
-      color: #cbd5e1;
+      color: #94a3b8;
     }
     .stat-value {
-      font-size: 32px;
-      font-weight: 800;
+      font-size: 22px;
+      font-weight: bold;
       color: #0f172a;
-      line-height: 1.1;
     }
     body.dark-mode .stat-value {
       color: #f8fafc;
     }
-    .stat-link-hint {
+    .matches-toolbar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .match-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #f8fafc;
+    }
+    body.dark-mode .match-card {
+      background: #0f172a;
+      border-color: #334155;
+    }
+    .match-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    body.dark-mode .match-header {
+      border-color: #334155;
+    }
+    .match-score-badge {
+      background: #dcfce7;
+      color: #166534;
+      padding: 4px 10px;
+      border-radius: 999px;
       font-size: 13px;
       font-weight: bold;
-      color: #0284c7;
     }
-    body.dark-mode .stat-link-hint {
-      color: #38bdf8;
+    body.dark-mode .match-score-badge {
+      background: #14532d;
+      color: #bbf7d0;
+    }
+    .match-reasons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .reason-chip {
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    body.dark-mode .reason-chip {
+      background: #334155;
+      color: #f1f5f9;
+    }
+    .match-parties-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .party-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    body.dark-mode .party-box {
+      background: #1e293b;
+      border-color: #475569;
+    }
+    .party-box-title {
+      font-weight: bold;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .party-contact-row {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>مكتب تواصل — الرئيسية</h1>
+  <h1>مكتب تواصل — الرئيسية والمتطابقات</h1>
   <nav>
     <a href="index.html" class="active">الرئيسية</a>
     <a href="clients.html">العملاء</a>
@@ -81,39 +144,46 @@
 </header>
 
 <div class="container">
-  <div class="card">
-    <h2>إحصائيات النظام</h2>
-    <div class="stats-grid">
-      <a href="clients.html" class="stat-card">
-        <span class="stat-label">إجمالي العملاء</span>
-        <span class="stat-value" id="stat-clients">—</span>
-        <span class="stat-link-hint">عرض العملاء ←</span>
-      </a>
-
-      <a href="listings.html" class="stat-card">
-        <span class="stat-label">العقارات والعروض</span>
-        <span class="stat-value" id="stat-listings">—</span>
-        <span class="stat-link-hint">عرض العقارات ←</span>
-      </a>
-
-      <a href="requests.html" class="stat-card">
-        <span class="stat-label">الطلبات العقارية</span>
-        <span class="stat-value" id="stat-requests">—</span>
-        <span class="stat-link-hint">عرض الطلبات ←</span>
-      </a>
-
-      <a href="deals.html" class="stat-card">
-        <span class="stat-label">الصفقات</span>
-        <span class="stat-value" id="stat-deals">—</span>
-        <span class="stat-link-hint">عرض الصفقات ←</span>
-      </a>
-
-      <a href="locations.html" class="stat-card">
-        <span class="stat-label">المواقع والمدن والأحياء</span>
-        <span class="stat-value" id="stat-locations">—</span>
-        <span class="stat-link-hint">إدارة المواقع ←</span>
-      </a>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">إجمالي العملاء</div>
+      <div class="stat-value" id="stat-clients">0</div>
     </div>
+    <div class="stat-card">
+      <div class="stat-label">العروض المتاحة</div>
+      <div class="stat-value" id="stat-listings">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">الطلبات النشطة</div>
+      <div class="stat-value" id="stat-requests">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">الصفقات المسجلة</div>
+      <div class="stat-value" id="stat-deals">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">المتطابقات الحالية</div>
+      <div class="stat-value" id="stat-matches">0</div>
+    </div>
+  </div>
+
+  <div class="card" id="matches-card">
+    <h2>المتطابقات بين العروض المتاحة والطلبات</h2>
+
+    <div class="matches-toolbar">
+      <select id="match-min-score">
+        <option value="50">نسبة تطابق 50% فأعلى</option>
+        <option value="70">نسبة تطابق 70% فأعلى</option>
+        <option value="80">نسبة تطابق 80% فأعلى</option>
+      </select>
+      <select id="match-city-filter">
+        <option value="">كل المدن</option>
+      </select>
+      <input type="text" id="match-search-input" placeholder="ابحث باسم العميل أو الجوال أو العقار أو الحي...">
+      <button type="button" class="btn btn-primary" onclick="loadDashboard()">تحديث المتطابقات 🔄</button>
+    </div>
+
+    <div id="matches-container">جاري حساب المتطابقات...</div>
   </div>
 </div>
 
@@ -121,35 +191,237 @@
 
 <script src="js/config.js"></script>
 <script>
-  async function getExactCount(tableName) {
-    const { count, error } = await db
-      .from(tableName)
-      .select('*', { count: 'exact', head: true });
+  let cachedListings = [];
+  let cachedRequests = [];
+  let allComputedMatches = [];
 
-    if (error) {
-      console.error(`Error counting ${tableName}:`, error);
-      return 0;
+  const matchMinScoreSelect = document.getElementById('match-min-score');
+  const matchCityFilterSelect = document.getElementById('match-city-filter');
+  const matchSearchInput = document.getElementById('match-search-input');
+
+  function cleanText(v) {
+    return toTextOrNull(v) || '';
+  }
+
+  function computeListingRequestMatches(listings, requests) {
+    const matches = [];
+
+    for (const lst of (listings || [])) {
+      const lStatus = cleanText(lst.status) || 'متاح';
+      if (lStatus !== 'متاح') continue;
+
+      const lCity = cleanText(lst.city);
+      const lDistrict = cleanText(lst.district);
+      const lProp = cleanText(lst.property_type || lst.category);
+      const lOffer = cleanText(lst.offer_type || lst.listing_type || lst.type);
+      const lPrice = toNumberOrNull(lst.price) ?? 0;
+      const lArea = toNumberOrNull(lst.area) ?? 0;
+
+      for (const req of (requests || [])) {
+        const rStatus = cleanText(req.status) || 'نشط';
+        if (rStatus === 'مغلق' || rStatus === 'تم التنفيذ' || rStatus === 'ملغي') continue;
+
+        const rCity = cleanText(req.city);
+        const rDistrict = cleanText(req.district);
+        const rProp = cleanText(req.property_type || req.category);
+        const rOffer = cleanText(req.offer_type || req.request_type || req.type);
+        const rPriceMin = toNumberOrNull(req.price_from ?? req.min_price) ?? 0;
+        const rPriceMax = toNumberOrNull(req.price_to ?? req.max_price ?? req.budget ?? req.price) ?? 0;
+        const rAreaMin = toNumberOrNull(req.area_from ?? req.min_area) ?? 0;
+        const rAreaMax = toNumberOrNull(req.area_to ?? req.max_area ?? req.area) ?? 0;
+
+        if (lCity && rCity && normalizeLocKey(lCity) !== normalizeLocKey(rCity)) continue;
+        if (lProp && rProp && normalizeLocKey(lProp) !== normalizeLocKey(rProp)) continue;
+        if (lOffer && rOffer && normalizeLocKey(lOffer) !== normalizeLocKey(rOffer)) continue;
+
+        let score = 0;
+        const reasons = [];
+
+        if (lCity && rCity && normalizeLocKey(lCity) === normalizeLocKey(rCity)) {
+          score += 30;
+          reasons.push(`المدينة: ${lCity}`);
+        }
+
+        if (lDistrict && rDistrict && normalizeLocKey(lDistrict) === normalizeLocKey(rDistrict)) {
+          score += 30;
+          reasons.push(`الحي: ${lDistrict}`);
+        }
+
+        if (lProp && rProp && normalizeLocKey(lProp) === normalizeLocKey(rProp)) {
+          score += 20;
+          reasons.push(`النوع: ${lProp}`);
+        }
+
+        if (lPrice > 0 && (rPriceMin > 0 || rPriceMax > 0)) {
+          const minOk = !rPriceMin || lPrice >= rPriceMin * 0.85;
+          const maxOk = !rPriceMax || lPrice <= rPriceMax * 1.15;
+          if (minOk && maxOk) {
+            score += 20;
+            reasons.push('السعر ضمن النطاق');
+          }
+        } else if (lArea > 0 && (rAreaMin > 0 || rAreaMax > 0)) {
+          const minAreaOk = !rAreaMin || lArea >= rAreaMin * 0.85;
+          const maxAreaOk = !rAreaMax || lArea <= rAreaMax * 1.15;
+          if (minAreaOk && maxAreaOk) {
+            score += 15;
+            reasons.push('المساحة ضمن النطاق');
+          }
+        }
+
+        if (score >= 50) {
+          matches.push({
+            score: Math.min(score, 100),
+            reasons,
+            listing: lst,
+            request: req
+          });
+        }
+      }
     }
-    return count ?? 0;
+
+    return matches.sort((a, b) => b.score - a.score);
+  }
+
+  function populateMatchCitiesFilter() {
+    const citiesSet = new Map();
+    for (const m of allComputedMatches) {
+      const c = cleanText(m.listing.city || m.request.city);
+      if (c) citiesSet.set(normalizeLocKey(c), c);
+    }
+    const current = matchCityFilterSelect.value;
+    const opts = ['<option value="">كل المدن</option>'];
+    Array.from(citiesSet.values()).sort((a, b) => a.localeCompare(b, 'ar')).forEach(c => {
+      opts.push(`<option value="${c}">${c}</option>`);
+    });
+    matchCityFilterSelect.innerHTML = opts.join('');
+    if ([...matchCityFilterSelect.options].some(o => o.value === current)) {
+      matchCityFilterSelect.value = current;
+    }
+  }
+
+  function renderMatchesList() {
+    const box = document.getElementById('matches-container');
+    if (!box) return;
+
+    const minScore = Number(matchMinScoreSelect.value) || 50;
+    const cityFilter = matchCityFilterSelect.value;
+    const q = cleanText(matchSearchInput.value).toLowerCase();
+
+    const filtered = allComputedMatches.filter(m => {
+      if (m.score < minScore) return false;
+      const mCity = cleanText(m.listing.city || m.request.city);
+      if (cityFilter && normalizeLocKey(mCity) !== normalizeLocKey(cityFilter)) return false;
+
+      if (q) {
+        const blob = [
+          m.listing.id, m.listing.title, m.listing.city, m.listing.district,
+          m.listing.owner_name, m.listing.owner_phone, m.listing.notes,
+          m.request.id, m.request.title, m.request.city, m.request.district,
+          m.request.client_name, m.request.client_phone, m.request.notes
+        ].map(cleanText).join(' ').toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    });
+
+    document.getElementById('stat-matches').textContent = filtered.length;
+
+    if (filtered.length === 0) {
+      box.innerHTML = '<p>لا توجد متطابقات مطابقة للفلتر الحالي بين العروض المتاحة والطلبات.</p>';
+      return;
+    }
+
+    box.innerHTML = filtered.map(m => {
+      const lst = m.listing;
+      const req = m.request;
+
+      const lTitle = cleanText(lst.title || lst.name) || 'عرض عقاري';
+      const lCity = cleanText(lst.city) || '—';
+      const lDist = cleanText(lst.district) || '—';
+      const lArea = toNumberOrNull(lst.area);
+      const lPrice = toNumberOrNull(lst.price);
+      const lOwner = cleanText(lst.owner_name) || '—';
+      const lPhone = sanitizeSaudiDigits(lst.owner_phone || lst.phone);
+
+      const rTitle = cleanText(req.title || req.name || req.property_type) || 'طلب عقاري';
+      const rCity = cleanText(req.city) || '—';
+      const rDist = cleanText(req.district) || '—';
+      const rClient = cleanText(req.client_name) || '—';
+      const rPhone = sanitizeSaudiDigits(req.client_phone || req.phone);
+      const rMinP = toNumberOrNull(req.price_from ?? req.min_price);
+      const rMaxP = toNumberOrNull(req.price_to ?? req.max_price ?? req.budget);
+      const rBudgetText = (rMinP || rMaxP)
+        ? `${rMinP ? formatMoney(rMinP) : '—'} إلى ${rMaxP ? formatMoney(rMaxP) : '—'}`
+        : 'غير محدد';
+
+      const reasonsHtml = m.reasons.map(r => `<span class="reason-chip">${r}</span>`).join('');
+
+      return `
+        <div class="match-card">
+          <div class="match-header">
+            <span class="match-score-badge">نسبة التطابق: ${m.score}%</span>
+            <div class="match-reasons">${reasonsHtml}</div>
+          </div>
+          <div class="match-parties-grid">
+            <div class="party-box">
+              <div class="party-box-title">العرض #${Number(lst.id)} — ${lTitle}</div>
+              <div>الموقع: ${lCity} — ${lDist}</div>
+              <div>المساحة: ${lArea !== null ? `${lArea.toLocaleString('ar-SA')} م²` : '—'} | السعر: ${lPrice !== null ? formatMoney(lPrice) : '—'}</div>
+              <div class="party-contact-row">
+                <span>المالك: <strong>${lOwner}</strong></span>
+                ${lPhone ? renderPhoneTriggerButton(lPhone, lOwner) : ''}
+              </div>
+            </div>
+            <div class="party-box">
+              <div class="party-box-title">الطلب #${Number(req.id)} — ${rTitle}</div>
+              <div>الموقع: ${rCity} — ${rDist}</div>
+              <div>الميزانية: ${rBudgetText}</div>
+              <div class="party-contact-row">
+                <span>العميل: <strong>${rClient}</strong></span>
+                ${rPhone ? renderPhoneTriggerButton(rPhone, rClient) : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   async function loadDashboard() {
-    const [clientsCount, listingsCount, requestsCount, dealsCount, locationsCount] = await Promise.all([
-      getExactCount('clients'),
-      getExactCount('listings'),
-      getExactCount('requests'),
-      getExactCount('deals'),
-      getExactCount('locations')
-    ]);
+    const box = document.getElementById('matches-container');
+    try {
+      const [clientsRes, listingsRes, requestsRes, dealsRes] = await Promise.all([
+        db.from('clients').select('id', { count: 'exact', head: true }),
+        db.from('listings').select('*').order('id', { ascending: false }).range(0, 2999),
+        db.from('requests').select('*').order('id', { ascending: false }).range(0, 2999),
+        db.from('deals').select('id', { count: 'exact', head: true })
+      ]);
 
-    document.getElementById('stat-clients').textContent = Number(clientsCount).toLocaleString('ar-SA');
-    document.getElementById('stat-listings').textContent = Number(listingsCount).toLocaleString('ar-SA');
-    document.getElementById('stat-requests').textContent = Number(requestsCount).toLocaleString('ar-SA');
-    document.getElementById('stat-deals').textContent = Number(dealsCount).toLocaleString('ar-SA');
-    document.getElementById('stat-locations').textContent = Number(locationsCount).toLocaleString('ar-SA');
+      cachedListings = Array.isArray(listingsRes.data) ? listingsRes.data : [];
+      cachedRequests = Array.isArray(requestsRes.data) ? requestsRes.data : [];
+
+      const availableListingsCount = cachedListings.filter(x => (cleanText(x.status) || 'متاح') === 'متاح').length;
+      const activeRequestsCount = cachedRequests.filter(x => !['مغلق', 'تم التنفيذ', 'ملغي'].includes(cleanText(x.status))).length;
+
+      document.getElementById('stat-clients').textContent = clientsRes.count ?? 0;
+      document.getElementById('stat-listings').textContent = availableListingsCount;
+      document.getElementById('stat-requests').textContent = activeRequestsCount;
+      document.getElementById('stat-deals').textContent = dealsRes.count ?? 0;
+
+      allComputedMatches = computeListingRequestMatches(cachedListings, cachedRequests);
+      populateMatchCitiesFilter();
+      renderMatchesList();
+    } catch (err) {
+      if (box) box.innerHTML = `<p>تعذر تحميل البيانات: ${err.message || err}</p>`;
+    }
   }
 
-  document.addEventListener('DOMContentLoaded', loadDashboard);
+  document.addEventListener('DOMContentLoaded', async () => {
+    matchMinScoreSelect.addEventListener('change', renderMatchesList);
+    matchCityFilterSelect.addEventListener('change', renderMatchesList);
+    matchSearchInput.addEventListener('input', renderMatchesList);
+    await loadDashboard();
+  });
 </script>
 </body>
 </html>
