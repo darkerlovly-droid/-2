@@ -40,6 +40,18 @@
       background: #e0f2fe;
       color: #0369a1;
     }
+    .badge-office {
+      background: #fae8ff;
+      color: #86198f;
+    }
+    .badge-both {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .badge-new {
+      background: #f1f5f9;
+      color: #475569;
+    }
     body.dark-mode .badge {
       background: #1e3a8a;
       color: #dbeafe;
@@ -73,7 +85,7 @@
       <div class="form-grid">
         <div class="form-group">
           <label>اسم العميل *</label>
-          <input type="text" id="full_name" placeholder="الاسم الكامل للعميل" required>
+          <input type="text" id="name" placeholder="الاسم الكامل للعميل أو المكتب" required>
         </div>
         <div class="form-group">
           <label>رقم الجوال الأساسي * (05xxxxxxxx)</label>
@@ -84,15 +96,15 @@
           <input type="tel" id="alt_phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx">
         </div>
         <div class="form-group">
-          <label>صفة العميل</label>
-          <select id="client_type">
-            <option value="مشتري">مشتري</option>
-            <option value="بائع / مالك">بائع / مالك</option>
-            <option value="مستأجر">مستأجر</option>
-            <option value="مؤجر">مؤجر</option>
-            <option value="وسيط / مسوق">وسيط / مسوق</option>
-            <option value="مستثمر">مستثمر</option>
+          <label>تصنيف الحساب</label>
+          <select id="is_office">
+            <option value="no">عميل عادي (يُحدَّد تلقائياً: جديد / بائع / مشتري / بائع ومشتري)</option>
+            <option value="yes">مكتب عقاري</option>
           </select>
+        </div>
+        <div class="form-group">
+          <label>البريد الإلكتروني (اختياري)</label>
+          <input type="email" id="email" placeholder="name@example.com">
         </div>
         <div class="form-group">
           <label>المنطقة</label>
@@ -134,13 +146,12 @@
 
     <div class="filter-bar">
       <select id="filter-type">
-        <option value="">كل الصفات</option>
+        <option value="">كل التصنيفات</option>
+        <option value="مكتب عقاري">مكتب عقاري</option>
+        <option value="بائع ومشتري">بائع ومشتري</option>
+        <option value="بائع">بائع</option>
         <option value="مشتري">مشتري</option>
-        <option value="بائع / مالك">بائع / مالك</option>
-        <option value="مستأجر">مستأجر</option>
-        <option value="مؤجر">مؤجر</option>
-        <option value="وسيط / مسوق">وسيط / مسوق</option>
-        <option value="مستثمر">مستثمر</option>
+        <option value="جديد">جديد</option>
       </select>
       <select id="filter-region">
         <option value="">كل المناطق</option>
@@ -158,16 +169,15 @@
             <th>#</th>
             <th>الاسم</th>
             <th>الجوال</th>
-            <th>الصفة</th>
-            <th>المنطقة</th>
+            <th>نوع العميل (تلقائي)</th>
             <th>المدينة</th>
-            <th>الحي</th>
+            <th>الحالة</th>
             <th>ملاحظات</th>
             <th>إجراءات</th>
           </tr>
         </thead>
         <tbody id="clients-table">
-          <tr><td colspan="9">جاري التحميل...</td></tr>
+          <tr><td colspan="8">جاري التحميل...</td></tr>
         </tbody>
       </table>
     </div>
@@ -179,10 +189,16 @@
 <script src="js/config.js"></script>
 <script>
   let allClients = [];
+  let allListingsRef = [];
+  let allRequestsRef = [];
   let lastSyncedPhone = '';
 
+  const nameInput = document.getElementById('name');
   const phoneInput = document.getElementById('phone');
   const altPhoneInput = document.getElementById('alt_phone');
+  const isOfficeSelect = document.getElementById('is_office');
+  const emailInput = document.getElementById('email');
+  const notesInput = document.getElementById('notes');
 
   const regionSelect = document.getElementById('region');
   const citySelect = document.getElementById('city');
@@ -197,12 +213,10 @@
     return (v || '').toString().trim().replace(/\s+/g, ' ');
   }
 
-  // السماح بأرقام فقط بحد أقصى 10 خانات
   function sanitizeDigits(v) {
     return (v || '').toString().replace(/\D+/g, '').slice(0, 10);
   }
 
-  // التحقق الصارم: 10 أرقام تبدأ بـ 05
   function isValidSaudiMobile(v) {
     return /^05\d{8}$/.test(v);
   }
@@ -213,7 +227,6 @@
       phoneInput.value = cleaned;
 
       const currentAlt = sanitizeDigits(altPhoneInput.value);
-      // ينتقل نفس الرقم تلقائياً للواتساب إذا كان فارغاً أو مطابقاً للنسخة السابقة
       if (!currentAlt || currentAlt === lastSyncedPhone) {
         altPhoneInput.value = cleaned;
         lastSyncedPhone = cleaned;
@@ -222,9 +235,93 @@
 
     altPhoneInput.addEventListener('input', () => {
       altPhoneInput.value = sanitizeDigits(altPhoneInput.value);
-      // إذا عدّله المستخدم يدوياً، نحدّث المرجع ليحترم تعديله مع إمكانية التغيير بأي وقت
       lastSyncedPhone = altPhoneInput.value;
     });
+  }
+
+  function inferRegionFromCity(cityName) {
+    const normCit = normalizeLocKey(cityName);
+    if (!normCit) return '';
+    const found = (systemLocationsCache || []).find(x => normalizeLocKey(x.city) === normCit);
+    return found ? cleanVal(found.region) : '';
+  }
+
+  function parseMetaFromNotes(notesText) {
+    const raw = cleanVal(notesText);
+    const parts = raw ? raw.split(' | ').map(p => p.trim()).filter(Boolean) : [];
+    let metaRegion = '';
+    let metaDistrict = '';
+    let metaWhatsapp = '';
+    const pureNotes = [];
+
+    for (const part of parts) {
+      if (part.startsWith('المنطقة:')) {
+        metaRegion = cleanVal(part.replace('المنطقة:', ''));
+      } else if (part.startsWith('الحي:')) {
+        metaDistrict = cleanVal(part.replace('الحي:', ''));
+      } else if (part.startsWith('واتساب:')) {
+        metaWhatsapp = sanitizeDigits(part.replace('واتساب:', ''));
+      } else {
+        pureNotes.push(part);
+      }
+    }
+
+    return {
+      metaRegion,
+      metaDistrict,
+      metaWhatsapp,
+      pureNotes: pureNotes.join(' | ')
+    };
+  }
+
+  function buildNotesWithMeta(pureNotes, region, district, phone, altPhone) {
+    const parts = [];
+    if (region) parts.push(`المنطقة: ${region}`);
+    if (district) parts.push(`الحي: ${district}`);
+    if (altPhone && altPhone !== phone) parts.push(`واتساب: ${altPhone}`);
+    if (pureNotes) parts.push(pureNotes);
+    return parts.length > 0 ? parts.join(' | ') : null;
+  }
+
+  // حساب نوع العميل تلقائياً من العروض والطلبات ما لم يكن مكتباً عقارياً
+  function computeClientType(client, listings, requests) {
+    if (cleanVal(client.client_type) === 'مكتب عقاري') {
+      return 'مكتب عقاري';
+    }
+
+    const cId = client.id;
+    const cPhone = sanitizeDigits(client.phone);
+    const cName = normalizeLocKey(client.name);
+
+    const hasOffer = listings.some(l => {
+      if (l.client_id && Number(l.client_id) === Number(cId)) return true;
+      const lPhone = sanitizeDigits(l.owner_phone || l.phone || l.mobile);
+      if (cPhone && lPhone && cPhone === lPhone) return true;
+      const lName = normalizeLocKey(l.owner_name || l.client_name);
+      if (cName && lName && cName === lName) return true;
+      return false;
+    });
+
+    const hasRequest = requests.some(r => {
+      if (r.client_id && Number(r.client_id) === Number(cId)) return true;
+      const rPhone = sanitizeDigits(r.client_phone || r.phone || r.mobile);
+      if (cPhone && rPhone && cPhone === rPhone) return true;
+      const rName = normalizeLocKey(r.client_name || r.name);
+      if (cName && rName && cName === rName) return true;
+      return false;
+    });
+
+    if (hasOffer && hasRequest) return 'بائع ومشتري';
+    if (hasOffer) return 'بائع';
+    if (hasRequest) return 'مشتري';
+    return 'جديد';
+  }
+
+  function getTypeBadgeClass(typeText) {
+    if (typeText === 'مكتب عقاري') return 'badge badge-office';
+    if (typeText === 'بائع ومشتري') return 'badge badge-both';
+    if (typeText === 'جديد') return 'badge badge-new';
+    return 'badge';
   }
 
   async function initClientLocationSelectors(forceRefresh = false) {
@@ -265,19 +362,18 @@
     const q = cleanVal(searchInput.value).toLowerCase();
 
     const filtered = allClients.filter(c => {
-      const name = cleanVal(c.full_name || c.name);
-      const phone = cleanVal(c.phone || c.mobile);
-      const altPhone = cleanVal(c.alt_phone || c.phone2);
-      const cType = cleanVal(c.client_type || c.type);
-      const reg = cleanVal(c.region);
-      const cit = cleanVal(c.city);
-      const dist = cleanVal(c.district);
-      const notes = cleanVal(c.notes);
+      const cName = cleanVal(c.name);
+      const cPhone = cleanVal(c.phone);
+      const cType = cleanVal(c.computed_type || c.client_type) || 'جديد';
+      const cCity = cleanVal(c.city);
+      const cNotes = cleanVal(c.notes);
+      const meta = parseMetaFromNotes(cNotes);
+      const effectiveRegion = meta.metaRegion || inferRegionFromCity(cCity);
 
       if (typeVal && cType !== typeVal) return false;
-      if (regVal && normalizeLocKey(reg) !== normalizeLocKey(regVal)) return false;
-      if (citVal && normalizeLocKey(cit) !== normalizeLocKey(citVal)) return false;
-      if (q && !`${name} ${phone} ${altPhone} ${cType} ${reg} ${cit} ${dist} ${notes}`.toLowerCase().includes(q)) {
+      if (regVal && normalizeLocKey(effectiveRegion) !== normalizeLocKey(regVal)) return false;
+      if (citVal && normalizeLocKey(cCity) !== normalizeLocKey(citVal)) return false;
+      if (q && !`${cName} ${cPhone} ${cType} ${cCity} ${effectiveRegion} ${cNotes}`.toLowerCase().includes(q)) {
         return false;
       }
       return true;
@@ -287,32 +383,27 @@
 
     const tbody = document.getElementById('clients-table');
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9">لا يوجد عملاء مطابقون للبحث</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8">لا يوجد عملاء مطابقون للبحث</td></tr>';
       return;
     }
 
     tbody.innerHTML = filtered.map(c => {
-      const name = cleanVal(c.full_name || c.name) || '—';
-      const phone = cleanVal(c.phone || c.mobile) || '—';
-      const altPhone = cleanVal(c.alt_phone || c.phone2);
-      const cType = cleanVal(c.client_type || c.type) || '—';
-      const reg = cleanVal(c.region) || '—';
-      const cit = cleanVal(c.city) || '—';
-      const dist = cleanVal(c.district) || '—';
-      const notes = cleanVal(c.notes) || '—';
+      const cName = cleanVal(c.name) || '—';
+      const cPhone = cleanVal(c.phone) || '—';
+      const cType = cleanVal(c.computed_type || c.client_type) || 'جديد';
+      const cCity = cleanVal(c.city) || '—';
+      const cStatus = cleanVal(c.client_status || c.status) || 'جديد';
+      const cNotes = cleanVal(c.notes) || '—';
 
       return `
         <tr>
           <td>${c.id}</td>
-          <td><strong>${name}</strong></td>
-          <td dir="ltr" style="text-align:right;">
-            ${phone}${altPhone && altPhone !== phone ? `<br><small style="color:#64748b;">واتساب: ${altPhone}</small>` : ''}
-          </td>
-          <td><span class="badge">${cType}</span></td>
-          <td>${reg}</td>
-          <td>${cit}</td>
-          <td>${dist}</td>
-          <td>${notes}</td>
+          <td><strong>${cName}</strong></td>
+          <td dir="ltr" style="text-align:right;">${cPhone}</td>
+          <td><span class="${getTypeBadgeClass(cType)}">${cType}</span></td>
+          <td>${cCity}</td>
+          <td>${cStatus}</td>
+          <td>${cNotes}</td>
           <td class="actions-cell">
             <button type="button" class="btn btn-primary" onclick="editClient(${c.id})">تعديل</button>
             <button type="button" class="btn btn-danger" onclick="deleteClient(${c.id})">حذف</button>
@@ -327,22 +418,40 @@
     try {
       await initClientLocationSelectors(false);
 
-      const { data, error } = await db
-        .from('clients')
-        .select('*')
-        .order('id', { ascending: false })
-        .range(0, 2999);
+      const [clientsRes, listingsRes, requestsRes] = await Promise.all([
+        db.from('clients').select('*').order('id', { ascending: false }).range(0, 2999),
+        db.from('listings').select('*').range(0, 2999),
+        db.from('requests').select('*').range(0, 2999)
+      ]);
 
-      if (error) {
-        tbody.innerHTML = `<tr><td colspan="9">خطأ في تحميل العملاء: ${error.message}</td></tr>`;
-        showToast('خطأ في جلب العملاء: ' + error.message, true);
+      if (clientsRes.error) {
+        tbody.innerHTML = `<tr><td colspan="8">خطأ في تحميل العملاء: ${clientsRes.error.message}</td></tr>`;
+        showToast('خطأ في جلب العملاء: ' + clientsRes.error.message, true);
         return;
       }
 
-      allClients = Array.isArray(data) ? data : [];
+      allListingsRef = Array.isArray(listingsRes.data) ? listingsRes.data : [];
+      allRequestsRef = Array.isArray(requestsRes.data) ? requestsRes.data : [];
+
+      const rawClients = Array.isArray(clientsRes.data) ? clientsRes.data : [];
+      const toSyncUpdates = [];
+
+      allClients = rawClients.map(c => {
+        const computed = computeClientType(c, allListingsRef, allRequestsRef);
+        if (cleanVal(c.client_type) !== computed) {
+          toSyncUpdates.push({ id: c.id, client_type: computed });
+        }
+        return { ...c, client_type: computed, computed_type: computed };
+      });
+
       renderClientsTable();
+
+      // مزامنة التصنيف المحسوب مع قاعدة البيانات بهدوء في الخلفية
+      for (const item of toSyncUpdates) {
+        db.from('clients').update({ client_type: item.client_type }).eq('id', item.id);
+      }
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="9">خطأ غير متوقع: ${err.message || err}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8">خطأ غير متوقع: ${err.message || err}</td></tr>`;
     }
   }
 
@@ -350,20 +459,21 @@
     const c = allClients.find(x => x.id === id);
     if (!c) return;
 
-    const p = sanitizeDigits(c.phone || c.mobile);
-    const ap = sanitizeDigits(c.alt_phone || c.phone2) || p;
+    const p = sanitizeDigits(c.phone);
+    const meta = parseMetaFromNotes(c.notes);
+    const ap = meta.metaWhatsapp || p;
 
     document.getElementById('edit-client-id').value = c.id;
-    document.getElementById('full_name').value = cleanVal(c.full_name || c.name);
+    nameInput.value = cleanVal(c.name);
     phoneInput.value = p;
     altPhoneInput.value = ap;
     lastSyncedPhone = p;
+    emailInput.value = cleanVal(c.email);
+    isOfficeSelect.value = cleanVal(c.client_type) === 'مكتب عقاري' ? 'yes' : 'no';
 
-    document.getElementById('client_type').value = cleanVal(c.client_type || c.type) || 'مشتري';
-
-    const reg = cleanVal(c.region);
     const cit = cleanVal(c.city);
-    const dist = cleanVal(c.district);
+    const reg = meta.metaRegion || inferRegionFromCity(cit);
+    const dist = meta.metaDistrict;
 
     regionSelect.value = reg;
     fillCitySelect(citySelect, reg, systemLocationsCache, 'اختر المدينة');
@@ -371,7 +481,7 @@
     fillDistrictSelect(districtSelect, reg, cit, systemLocationsCache, 'اختر الحي');
     districtSelect.value = dist;
 
-    document.getElementById('notes').value = cleanVal(c.notes);
+    notesInput.value = meta.pureNotes;
     document.getElementById('form-title').textContent = `تعديل بيانات العميل #${c.id}`;
     document.getElementById('save-btn').textContent = 'تحديث بيانات العميل';
     document.getElementById('cancel-edit-btn').style.display = 'inline-block';
@@ -383,6 +493,7 @@
     document.getElementById('client-form').reset();
     document.getElementById('edit-client-id').value = '';
     lastSyncedPhone = '';
+    isOfficeSelect.value = 'no';
     document.getElementById('form-title').textContent = 'إضافة عميل جديد';
     document.getElementById('save-btn').textContent = 'حفظ العميل';
     document.getElementById('cancel-edit-btn').style.display = 'none';
@@ -394,16 +505,17 @@
   document.getElementById('client-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const editId = document.getElementById('edit-client-id').value;
-    const fullName = cleanVal(document.getElementById('full_name').value);
+    const clientName = cleanVal(nameInput.value);
     const phone = sanitizeDigits(phoneInput.value);
     const altPhone = sanitizeDigits(altPhoneInput.value) || phone;
-    const clientType = document.getElementById('client_type').value;
+    const email = cleanVal(emailInput.value);
+    const isOffice = isOfficeSelect.value === 'yes';
     const region = cleanVal(regionSelect.value);
     const city = cleanVal(citySelect.value);
     const district = cleanVal(districtSelect.value);
-    const notes = cleanVal(document.getElementById('notes').value);
+    const pureNotes = cleanVal(notesInput.value);
 
-    if (!fullName) {
+    if (!clientName) {
       showToast('يرجى إدخال اسم العميل', true);
       return;
     }
@@ -420,50 +532,33 @@
       return;
     }
 
-    const basePayload = {
-      full_name: fullName,
+    // تحديد النوع تلقائياً حسب العروض والطلبات أو تثبيته كمكتب عقاري
+    const tempClient = {
+      id: editId ? Number(editId) : null,
+      name: clientName,
       phone: phone,
-      client_type: clientType || null,
-      region: region || null,
+      client_type: isOffice ? 'مكتب عقاري' : ''
+    };
+    const autoType = computeClientType(tempClient, allListingsRef, allRequestsRef);
+
+    const payload = {
+      name: clientName,
+      phone: phone,
+      email: email || null,
       city: city || null,
-      district: district || null,
-      notes: notes || null
+      client_type: autoType,
+      notes: buildNotesWithMeta(pureNotes, region, district, phone, altPhone)
     };
 
-    const fullPayload = {
-      ...basePayload,
-      alt_phone: altPhone
-    };
-
-    let error = null;
-
-    if (editId) {
-      const res = await db.from('clients').update(fullPayload).eq('id', Number(editId));
-      error = res.error;
-      // إذا كان عمود alt_phone غير موجود في جدول clients نعيد الحفظ بالحقول الأساسية ونضمن الرقم الإضافي في الملاحظات
-      if (error && /alt_phone|column/i.test(error.message || '')) {
-        const fallbackNotes = altPhone !== phone
-          ? [notes, `واتساب: ${altPhone}`].filter(Boolean).join(' | ')
-          : (notes || null);
-        const retry = await db.from('clients').update({ ...basePayload, notes: fallbackNotes }).eq('id', Number(editId));
-        error = retry.error;
-      }
-    } else {
-      const res = await db.from('clients').insert([fullPayload]);
-      error = res.error;
-      if (error && /alt_phone|column/i.test(error.message || '')) {
-        const fallbackNotes = altPhone !== phone
-          ? [notes, `واتساب: ${altPhone}`].filter(Boolean).join(' | ')
-          : (notes || null);
-        const retry = await db.from('clients').insert([{ ...basePayload, notes: fallbackNotes }]);
-        error = retry.error;
-      }
-    }
+    const { error } = editId
+      ? await db.from('clients').update(payload).eq('id', Number(editId))
+      : await db.from('clients').insert([payload]);
 
     if (error) {
+      console.error('Supabase clients save error:', error);
       showToast('تعذر حفظ العميل: ' + error.message, true);
     } else {
-      showToast(editId ? 'تم تحديث بيانات العميل بنجاح' : 'تم حفظ العميل الجديد في أول سطر');
+      showToast(editId ? `تم التحديث (التصنيف: ${autoType})` : `تم حفظ العميل (التصنيف: ${autoType})`);
       resetClientForm();
       await loadClients();
     }
@@ -471,8 +566,8 @@
 
   async function deleteClient(id) {
     const target = allClients.find(x => x.id === id);
-    const name = target ? cleanVal(target.full_name || target.name) : `#${id}`;
-    if (!confirm(`هل تريد حذف العميل "${name}"؟`)) return;
+    const label = target ? cleanVal(target.name) : `#${id}`;
+    if (!confirm(`هل تريد حذف العميل "${label}"؟`)) return;
 
     const { error } = await db
       .from('clients')
