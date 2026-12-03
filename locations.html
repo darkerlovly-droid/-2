@@ -343,22 +343,41 @@
       `;
     }).join('');
   }
+async function fetchAllLocations() {
+    const pageSize = 1000;
+    let from = 0;
+    let combined = [];
 
-  async function loadLocations() {
-    const tbody = document.getElementById('locations-table');
-    try {
+    while (true) {
       const { data, error } = await db
         .from('locations')
         .select('*')
         .order('id', { ascending: false })
-        .range(0, 4999);
+        .range(from, from + pageSize - 1);
 
-      if (error) {
-        tbody.innerHTML = `<tr><td colspan="5">خطأ في التحميل: ${error.message}</td></tr>`;
-        showToast('خطأ في جلب المواقع: ' + error.message, true);
-        return;
-      }
+      if (error) throw error;
+      if (!data || data.length === 0) break;
 
+      combined = combined.concat(data);
+      if (data.length < pageSize) break;
+      from += pageSize;
+    }
+
+    return combined;
+  }
+
+  async function loadLocations() {
+    const tbody = document.getElementById('locations-table');
+    try {
+      allLocations = await fetchAllLocations();
+      updateSuggestionsAndFilters();
+      showExistingDistrictsPreview();
+      renderTable();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="5">خطأ في التحميل: ${err.message || err}</td></tr>`;
+      showToast('خطأ في جلب المواقع: ' + (err.message || err), true);
+    }
+  }
       allLocations = Array.isArray(data) ? data : [];
       updateSuggestionsAndFilters();
       showExistingDistrictsPreview();
