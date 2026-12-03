@@ -587,6 +587,17 @@
     return toTextOrNull(v) || '';
   }
 
+  function formatSupabaseError(err, prefix = 'خطأ في حفظ العرض') {
+    if (!err) return prefix;
+    const parts = [
+      err.code ? `[${err.code}]` : '',
+      err.message || '',
+      err.details ? `التفاصيل: ${err.details}` : '',
+      err.hint ? `تلميح: ${err.hint}` : ''
+    ].filter(Boolean);
+    return `${prefix}: ${parts.join(' | ')}`;
+  }
+
   function inferRegionFromCity(cityName) {
     const normCit = normalizeLocKey(cityName);
     if (!normCit) return '';
@@ -641,7 +652,7 @@
       .single();
 
     if (clientErr) {
-      throw new Error('تعذر إضافة العميل الجديد: ' + clientErr.message);
+      throw new Error(formatSupabaseError(clientErr, 'تعذر إضافة العميل الجديد'));
     }
 
     if (createdClient) {
@@ -1220,14 +1231,16 @@
       populateClientsDropdown();
 
       if (listingsRes.error) {
-        tbody.innerHTML = `<tr><td colspan="12">خطأ في تحميل العروض: ${listingsRes.error.message}</td></tr>`;
-        showToast('خطأ في جلب العقارات والعروض: ' + listingsRes.error.message, true);
+        console.error('Supabase listings load error:', listingsRes.error);
+        tbody.innerHTML = `<tr><td colspan="12">${formatSupabaseError(listingsRes.error, 'خطأ في تحميل العروض')}</td></tr>`;
+        showToast(formatSupabaseError(listingsRes.error, 'خطأ في جلب العقارات والعروض'), true);
         return;
       }
 
       allListings = Array.isArray(listingsRes.data) ? listingsRes.data : [];
       renderListingsTable();
     } catch (err) {
+      console.error('Unexpected loadListings error:', err);
       tbody.innerHTML = `<tr><td colspan="12">خطأ غير متوقع: ${err.message || err}</td></tr>`;
     }
   }
@@ -1427,7 +1440,8 @@
       if (editIdNum !== null) {
         const { error } = await db.from('listings').update(payload).eq('id', editIdNum);
         if (error) {
-          showToast('خطأ في حفظ العرض: ' + error.message, true);
+          console.error('Supabase listings update error:', error, payload);
+          showToast(formatSupabaseError(error, 'خطأ في تحديث العرض'), true);
           return;
         }
         showToast('تم تحديث العرض العقاري بنجاح');
@@ -1442,7 +1456,8 @@
           .single();
 
         if (error) {
-          showToast('خطأ في حفظ العرض: ' + error.message, true);
+          console.error('Supabase listings insert error:', error, payload);
+          showToast(formatSupabaseError(error, 'خطأ في حفظ العرض'), true);
           return;
         }
 
@@ -1470,6 +1485,7 @@
         if (tableEl) tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     } catch (err) {
+      console.error('Listing form submit exception:', err);
       showToast(err.message || 'حدث خطأ أثناء الحفظ', true);
     } finally {
       isSavingListing = false;
@@ -1489,7 +1505,8 @@
       .eq('id', idNum);
 
     if (error) {
-      showToast('خطأ في حذف العرض: ' + error.message, true);
+      console.error('Supabase listings delete error:', error);
+      showToast(formatSupabaseError(error, 'خطأ في حذف العرض'), true);
     } else {
       showToast('تم حذف العرض العقاري');
       if (target) {
