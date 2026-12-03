@@ -70,42 +70,117 @@
       background: #1e293b !important;
       color: #cbd5e1;
     }
-    .contact-links {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      align-items: flex-start;
-    }
-    .call-link {
+    .phone-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
       color: #0f172a;
       font-weight: bold;
-      text-decoration: none;
-      display: inline-flex;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .phone-trigger:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #0369a1;
+    }
+    body.dark-mode .phone-trigger {
+      background: #1e293b;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+    /* نافذة اختيار طريقة التواصل (اتصال أم واتساب) */
+    .contact-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
     }
-    .call-link:hover {
-      text-decoration: underline;
-      color: #0284c7;
+    .contact-modal-backdrop.open {
+      display: flex;
     }
-    body.dark-mode .call-link {
-      color: #f1f5f9;
+    .contact-modal-box {
+      background: #ffffff;
+      color: #0f172a;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      text-align: center;
     }
-    .wa-link {
-      color: #15803d;
-      font-size: 13px;
+    body.dark-mode .contact-modal-box {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+    }
+    .contact-modal-title {
+      font-size: 17px;
       font-weight: bold;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      margin-bottom: 6px;
     }
-    .wa-link:hover {
-      text-decoration: underline;
-      color: #16a34a;
+    .contact-modal-sub {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 16px;
+      direction: ltr;
     }
-    body.dark-mode .wa-link {
-      color: #4ade80;
+    body.dark-mode .contact-modal-sub {
+      color: #94a3b8;
+    }
+    .contact-modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn-call-choice {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-call-choice:hover {
+      background: #0369a1;
+    }
+    .btn-wa-choice {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-wa-choice:hover {
+      background: #15803d;
+    }
+    .btn-cancel-choice {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    body.dark-mode .btn-cancel-choice {
+      background: #334155;
+      color: #e2e8f0;
     }
   </style>
 </head>
@@ -206,7 +281,7 @@
           <tr>
             <th>#</th>
             <th>الاسم</th>
-            <th>الجوال والواتساب</th>
+            <th>الجوال</th>
             <th>نوع العميل (تلقائي)</th>
             <th>المدينة</th>
             <th>الحالة</th>
@@ -219,6 +294,15 @@
         </tbody>
       </table>
     </div>
+  </div>
+</div>
+
+<!-- نافذة الاختيار عند الضغط على رقم الجوال: اتصال أم واتساب -->
+<div id="contact-modal" class="contact-modal-backdrop" onclick="if(event.target===this) closeContactModal()">
+  <div class="contact-modal-box">
+    <div class="contact-modal-title" id="contact-modal-title">اختر طريقة التواصل</div>
+    <div class="contact-modal-sub" id="contact-modal-sub"></div>
+    <div class="contact-modal-actions" id="contact-modal-actions"></div>
   </div>
 </div>
 
@@ -258,7 +342,6 @@
     return /^05\d{8}$/.test(v);
   }
 
-  // تحويل الرقم المحلي (05xxxxxxxx) إلى صيغة واتساب الدولية (9665xxxxxxxx)
   function toWhatsAppUrl(phoneStr) {
     const digits = sanitizeDigits(phoneStr);
     if (!digits) return '#';
@@ -266,14 +349,64 @@
     return `https://wa.me/${intl}`;
   }
 
-  // تأكيد قبل الاتصال عند الضغط على رقم الجوال
-  function confirmPhoneCall(phoneStr, clientName = '') {
+  function startCallWithConfirm(phoneStr, clientName) {
     const digits = sanitizeDigits(phoneStr);
     if (!digits) return;
     const label = clientName ? `${clientName} (${digits})` : digits;
     if (confirm(`متأكد أنك تريد الاتصال بالرقم ${label}؟`)) {
+      closeContactModal();
       window.location.href = `tel:${digits}`;
     }
+  }
+
+  function openWhatsAppDirect(phoneStr) {
+    const url = toWhatsAppUrl(phoneStr);
+    closeContactModal();
+    window.open(url, '_blank', 'noopener');
+  }
+
+  // فتح نافذة الاختيار: اتصال أم واتساب
+  function openContactChoice(phoneStr, waStr, clientName) {
+    const phone = sanitizeDigits(phoneStr);
+    const wa = sanitizeDigits(waStr) || phone;
+    if (!phone) return;
+
+    const modal = document.getElementById('contact-modal');
+    const titleEl = document.getElementById('contact-modal-title');
+    const subEl = document.getElementById('contact-modal-sub');
+    const actionsEl = document.getElementById('contact-modal-actions');
+
+    titleEl.textContent = clientName ? `التواصل مع: ${clientName}` : 'اختر طريقة التواصل';
+    subEl.textContent = wa !== phone ? `جوال: ${phone} | واتساب: ${wa}` : phone;
+
+    actionsEl.innerHTML = '';
+
+    const callBtn = document.createElement('button');
+    callBtn.type = 'button';
+    callBtn.className = 'btn-call-choice';
+    callBtn.textContent = `📞 اتصال (${phone})`;
+    callBtn.onclick = () => startCallWithConfirm(phone, clientName);
+    actionsEl.appendChild(callBtn);
+
+    const waBtn = document.createElement('button');
+    waBtn.type = 'button';
+    waBtn.className = 'btn-wa-choice';
+    waBtn.textContent = `💬 واتساب (${wa})`;
+    waBtn.onclick = () => openWhatsAppDirect(wa);
+    actionsEl.appendChild(waBtn);
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn-cancel-choice';
+    cancelBtn.textContent = 'إلغاء';
+    cancelBtn.onclick = closeContactModal;
+    actionsEl.appendChild(cancelBtn);
+
+    modal.classList.add('open');
+  }
+
+  function closeContactModal() {
+    document.getElementById('contact-modal').classList.remove('open');
   }
 
   function bindPhoneSyncAndValidation() {
@@ -445,7 +578,7 @@
 
     tbody.innerHTML = filtered.map(c => {
       const cName = cleanVal(c.name) || '—';
-      const safeNameAttr = cName.replace(/'/g, "\\'");
+      const safeNameAttr = cName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       const cPhone = sanitizeDigits(c.phone);
       const meta = parseMetaFromNotes(c.notes);
       const waPhone = meta.metaWhatsapp || cPhone;
@@ -454,18 +587,15 @@
       const cStatus = cleanVal(c.client_status || c.status) || 'جديد';
       const displayNotes = meta.pureNotes || (meta.metaRegion ? `المنطقة: ${meta.metaRegion}` : '—');
 
-      const contactHtml = cPhone
-        ? `<div class="contact-links">
-             <a href="javascript:void(0)" class="call-link" onclick="confirmPhoneCall('${cPhone}', '${safeNameAttr}')" title="اضغط للاتصال">📞 ${cPhone}</a>
-             ${waPhone ? `<a href="${toWhatsAppUrl(waPhone)}" target="_blank" rel="noopener" class="wa-link" title="فتح محادثة واتساب مباشرة">💬 واتساب${waPhone !== cPhone ? `: ${waPhone}` : ''}</a>` : ''}
-           </div>`
+      const phoneBtnHtml = cPhone
+        ? `<button type="button" class="phone-trigger" onclick="openContactChoice('${cPhone}', '${waPhone}', '${safeNameAttr}')" title="اضغط للاختيار: اتصال أو واتساب">📱 <span dir="ltr">${cPhone}</span></button>`
         : '—';
 
       return `
         <tr>
           <td>${c.id}</td>
           <td><strong>${cName}</strong></td>
-          <td>${contactHtml}</td>
+          <td>${phoneBtnHtml}</td>
           <td><span class="${getTypeBadgeClass(cType)}">${cType}</span></td>
           <td>${cCity}</td>
           <td>${cStatus}</td>
