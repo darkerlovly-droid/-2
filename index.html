@@ -3,14 +3,73 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>مكتب تواصل | النظام العقاري</title>
+  <title>الرئيسية | مكتب تواصل</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      text-decoration: none;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+      border-color: #0284c7;
+    }
+    body.dark-mode .stat-card {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+    body.dark-mode .stat-card:hover {
+      border-color: #38bdf8;
+    }
+    .stat-label {
+      font-size: 15px;
+      font-weight: bold;
+      color: #475569;
+    }
+    body.dark-mode .stat-label {
+      color: #cbd5e1;
+    }
+    .stat-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+    body.dark-mode .stat-value {
+      color: #f8fafc;
+    }
+    .stat-link-hint {
+      font-size: 13px;
+      font-weight: bold;
+      color: #0284c7;
+    }
+    body.dark-mode .stat-link-hint {
+      color: #38bdf8;
+    }
+  </style>
 </head>
 <body>
 
 <header>
-  <h1>مكتب تواصل — النظام العقاري</h1>
+  <h1>مكتب تواصل — الرئيسية</h1>
   <nav>
     <a href="index.html" class="active">الرئيسية</a>
     <a href="clients.html">العملاء</a>
@@ -22,66 +81,38 @@
 </header>
 
 <div class="container">
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="label">إجمالي العملاء</div>
-      <div class="num" id="count-clients">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">العقارات المتاحة</div>
-      <div class="num" id="count-listings">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">الطلبات المفتوحة</div>
-      <div class="num" id="count-requests">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">الصفقات المنجزة</div>
-      <div class="num" id="count-deals">0</div>
-    </div>
-  </div>
-
   <div class="card">
-    <h2>أحدث العملاء المسجلين</h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>الاسم</th>
-            <th>الجوال</th>
-            <th>المدينة</th>
-            <th>نوع العميل</th>
-            <th>الحالة</th>
-            <th>تاريخ التسجيل</th>
-            <th>الوقت</th>
-          </tr>
-        </thead>
-        <tbody id="recent-clients">
-          <tr><td colspan="7">جاري التحميل...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+    <h2>إحصائيات النظام</h2>
+    <div class="stats-grid">
+      <a href="clients.html" class="stat-card">
+        <span class="stat-label">إجمالي العملاء</span>
+        <span class="stat-value" id="stat-clients">—</span>
+        <span class="stat-link-hint">عرض العملاء ←</span>
+      </a>
 
-  <div class="card">
-    <h2>أحدث العقارات المضافة</h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>نوع العقار</th>
-            <th>الغرض</th>
-            <th>المدينة</th>
-            <th>الحي</th>
-            <th>المساحة</th>
-            <th>السعر من</th>
-            <th>الحالة</th>
-          </tr>
-        </thead>
-        <tbody id="recent-listings">
-          <tr><td colspan="7">جاري التحميل...</td></tr>
-        </tbody>
-      </table>
+      <a href="listings.html" class="stat-card">
+        <span class="stat-label">العقارات والعروض</span>
+        <span class="stat-value" id="stat-listings">—</span>
+        <span class="stat-link-hint">عرض العقارات ←</span>
+      </a>
+
+      <a href="requests.html" class="stat-card">
+        <span class="stat-label">الطلبات العقارية</span>
+        <span class="stat-value" id="stat-requests">—</span>
+        <span class="stat-link-hint">عرض الطلبات ←</span>
+      </a>
+
+      <a href="deals.html" class="stat-card">
+        <span class="stat-label">الصفقات</span>
+        <span class="stat-value" id="stat-deals">—</span>
+        <span class="stat-link-hint">عرض الصفقات ←</span>
+      </a>
+
+      <a href="locations.html" class="stat-card">
+        <span class="stat-label">المواقع والمدن والأحياء</span>
+        <span class="stat-value" id="stat-locations">—</span>
+        <span class="stat-link-hint">إدارة المواقع ←</span>
+      </a>
     </div>
   </div>
 </div>
@@ -90,56 +121,35 @@
 
 <script src="js/config.js"></script>
 <script>
-  async function loadDashboard() {
-    const [clientsRes, listingsRes, requestsRes, dealsRes] = await Promise.all([
-      db.from('clients').select('*', { count: 'exact' }).order('id', { ascending: false }).limit(5),
-      db.from('listings').select('*', { count: 'exact' }).order('id', { ascending: false }).limit(5),
-      db.from('requests').select('id', { count: 'exact' }).eq('status', 'مفتوح'),
-      db.from('deals').select('id', { count: 'exact' })
-    ]);
+  async function getExactCount(tableName) {
+    const { count, error } = await db
+      .from(tableName)
+      .select('*', { count: 'exact', head: true });
 
-    document.getElementById('count-clients').textContent = clientsRes.count ?? 0;
-    document.getElementById('count-listings').textContent = listingsRes.count ?? 0;
-    document.getElementById('count-requests').textContent = requestsRes.count ?? 0;
-    document.getElementById('count-deals').textContent = dealsRes.count ?? 0;
-
-    // جدول أحدث العملاء
-    const cBody = document.getElementById('recent-clients');
-    if (clientsRes.data && clientsRes.data.length > 0) {
-      cBody.innerHTML = clientsRes.data.map(c => {
-        const dt = splitDateTime(c.registered_at);
-        return `<tr>
-          <td>${c.name}</td>
-          <td dir="ltr">${c.phone}</td>
-          <td>${c.city || '—'}</td>
-          <td>${c.client_type || '—'}</td>
-          <td><span class="badge">${c.status || 'نشط'}</span></td>
-          <td>${dt.date}</td>
-          <td>${dt.time}</td>
-        </tr>`;
-      }).join('');
-    } else {
-      cBody.innerHTML = '<tr><td colspan="7">لا يوجد عملاء مسجلون حالياً</td></tr>';
+    if (error) {
+      console.error(`Error counting ${tableName}:`, error);
+      return 0;
     }
-
-    // جدول أحدث العقارات
-    const lBody = document.getElementById('recent-listings');
-    if (listingsRes.data && listingsRes.data.length > 0) {
-      lBody.innerHTML = listingsRes.data.map(l => `<tr>
-        <td>${l.property_type}</td>
-        <td>${l.purpose || l.listing_type}</td>
-        <td>${l.city || '—'}</td>
-        <td>${l.district || '—'}</td>
-        <td>${l.area ? l.area + ' م²' : '—'}</td>
-        <td>${formatMoney(l.price_from)}</td>
-        <td><span class="badge">${l.status || 'نشط'}</span></td>
-      </tr>`).join('');
-    } else {
-      lBody.innerHTML = '<tr><td colspan="7">لا توجد عقارات مسجلة حالياً</td></tr>';
-    }
+    return count ?? 0;
   }
 
-  loadDashboard();
+  async function loadDashboard() {
+    const [clientsCount, listingsCount, requestsCount, dealsCount, locationsCount] = await Promise.all([
+      getExactCount('clients'),
+      getExactCount('listings'),
+      getExactCount('requests'),
+      getExactCount('deals'),
+      getExactCount('locations')
+    ]);
+
+    document.getElementById('stat-clients').textContent = Number(clientsCount).toLocaleString('ar-SA');
+    document.getElementById('stat-listings').textContent = Number(listingsCount).toLocaleString('ar-SA');
+    document.getElementById('stat-requests').textContent = Number(requestsCount).toLocaleString('ar-SA');
+    document.getElementById('stat-deals').textContent = Number(dealsCount).toLocaleString('ar-SA');
+    document.getElementById('stat-locations').textContent = Number(locationsCount).toLocaleString('ar-SA');
+  }
+
+  document.addEventListener('DOMContentLoaded', loadDashboard);
 </script>
 </body>
 </html>
