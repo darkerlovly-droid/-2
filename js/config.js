@@ -131,6 +131,270 @@ function fillDistrictSelect(selectEl, regionValue = '', cityValue = '', location
   }
 }
 
+// --- مزامنة تصنيف العميل تلقائياً في جدول clients عند إضافة/حذف عرض أو طلب ---
+async function syncClientTypeInDB(clientId, phone, name) {
+  const cleanDigits = (v) => (v || '').toString().replace(/\D+/g, '').slice(0, 10);
+  const targetPhone = cleanDigits(phone);
+  const targetName = normalizeLocKey(name);
+
+  if (!clientId && !targetPhone && !targetName) return;
+
+  const [clientsRes, listingsRes, requestsRes] = await Promise.all([
+    db.from('clients').select('*').range(0, 2999),
+    db.from('listings').select('*').range(0, 2999),
+    db.from('requests').select('*').range(0, 2999)
+  ]);
+
+  const clients = clientsRes.data || [];
+  const listings = listingsRes.data || [];
+  const requests = requestsRes.data || [];
+
+  const matchedClients = clients.filter(c => {
+    if (clientId && Number(c.id) === Number(clientId)) return true;
+    if (targetPhone && cleanDigits(c.phone) === targetPhone) return true;
+    if (targetName && normalizeLocKey(c.name) === targetName) return true;
+    return false;
+  });
+
+  for (const c of matchedClients) {
+    if (cleanLocText(c.client_type) === 'مكتب عقاري') continue;
+
+    const cPhone = cleanDigits(c.phone);
+    const cName = normalizeLocKey(c.name);
+
+    const hasOffer = listings.some(l =>
+      (l.client_id && Number(l.client_id) === Number(c.id)) ||
+      (cPhone && cleanDigits(l.owner_phone || l.phone) === cPhone) ||
+      (cName && normalizeLocKey(l.owner_name || l.client_name) === cName)
+    );
+
+    const hasRequest = requests.some(r =>
+      (r.client_id && Number(r.client_id) === Number(c.id)) ||
+      (cPhone && cleanDigits(r.client_phone || r.phone) === cPhone) ||
+      (cName && normalizeLocKey(r.client_name || r.name) === cName)
+    );
+
+    const newType = (hasOffer && hasRequest)
+      ? 'بائع ومشتري'
+      : hasOffer
+        ? 'بائع'
+        : hasRequest
+          ? 'مشتري'
+          : 'جديد';
+
+    if (cleanLocText(c.client_type) !== newType) {
+      await db.from('clients').update({ client_type: newType }).eq('id', c.id);
+    }
+  }
+}
+
+// --- نافذة التواصل المشتركة (اتصال أم واتساب) لجميع صفحات النظام ---
+function sanitizeSaudiDigits(v) {
+  return (v || '').toString().replace(/\D+/g, '').slice(0, 10);
+}
+
+function toSaudiWhatsAppUrl(phoneStr) {
+  const digits = sanitizeSaudiDigits(phoneStr);
+  if (!digits) return '#';
+  const intl = digits.startsWith('05') ? '966' + digits.slice(1) : digits;
+  return `https://wa.me/${intl}`;
+}
+
+function ensureGlobalContactModal() {
+  if (!document.getElementById('global-contact-style')) {
+    const style = document.createElement('style');
+    style.id = 'global-contact-style';
+    style.textContent = `
+      .phone-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        color: #0f172a;
+        font-weight: bold;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .phone-trigger:hover {
+        background: #e0f2fe;
+        border-color: #38bdf8;
+        color: #0369a1;
+      }
+      body.dark-mode .phone-trigger {
+        background: #1e293b;
+        border-color: #475569;
+        color: #f8fafc;
+      }
+      .contact-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        padding: 16px;
+      }
+      .contact-modal-backdrop.open {
+        display: flex;
+      }
+      .contact-modal-box {
+        background: #ffffff;
+        color: #0f172a;
+        width: 100%;
+        max-width: 380px;
+        border-radius: 14px;
+        padding: 20px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+        text-align: center;
+      }
+      body.dark-mode .contact-modal-box {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #334155;
+      }
+      .contact-modal-title {
+        font-size: 17px;
+        font-weight: bold;
+        margin-bottom: 6px;
+      }
+      .contact-modal-sub {
+        font-size: 14px;
+        color: #64748b;
+        margin-bottom: 16px;
+        direction: ltr;
+      }
+      body.dark-mode .contact-modal-sub {
+        color: #94a3b8;
+      }
+      .contact-modal-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .btn-call-choice {
+        background: #0284c7;
+        color: #fff;
+        border: none;
+        padding: 11px 14px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .btn-call-choice:hover { background: #0369a1; }
+      .btn-wa-choice {
+        background: #16a34a;
+        color: #fff;
+        border: none;
+        padding: 11px 14px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .btn-wa-choice:hover { background: #15803d; }
+      .btn-cancel-choice {
+        background: #e2e8f0;
+        color: #334155;
+        border: none;
+        padding: 9px 14px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      body.dark-mode .btn-cancel-choice {
+        background: #334155;
+        color: #e2e8f0;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  let modal = document.getElementById('global-contact-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'global-contact-modal';
+    modal.className = 'contact-modal-backdrop';
+    modal.innerHTML = `
+      <div class="contact-modal-box">
+        <div class="contact-modal-title" id="global-contact-title">اختر طريقة التواصل</div>
+        <div class="contact-modal-sub" id="global-contact-sub"></div>
+        <div class="contact-modal-actions" id="global-contact-actions"></div>
+      </div>
+    `;
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeGlobalContactModal();
+    });
+    document.body.appendChild(modal);
+  }
+  return modal;
+}
+
+function closeGlobalContactModal() {
+  const modal = document.getElementById('global-contact-modal');
+  if (modal) modal.classList.remove('open');
+}
+
+function openGlobalContactChoice(phoneStr, waStr, personName) {
+  const phone = sanitizeSaudiDigits(phoneStr);
+  const wa = sanitizeSaudiDigits(waStr) || phone;
+  if (!phone) return;
+
+  const modal = ensureGlobalContactModal();
+  const titleEl = document.getElementById('global-contact-title');
+  const subEl = document.getElementById('global-contact-sub');
+  const actionsEl = document.getElementById('global-contact-actions');
+
+  titleEl.textContent = personName ? `التواصل مع: ${personName}` : 'اختر طريقة التواصل';
+  subEl.textContent = wa !== phone ? `جوال: ${phone} | واتساب: ${wa}` : phone;
+  actionsEl.innerHTML = '';
+
+  const callBtn = document.createElement('button');
+  callBtn.type = 'button';
+  callBtn.className = 'btn-call-choice';
+  callBtn.textContent = `📞 اتصال (${phone})`;
+  callBtn.onclick = () => {
+    const label = personName ? `${personName} (${phone})` : phone;
+    if (confirm(`متأكد أنك تريد الاتصال بالرقم ${label}؟`)) {
+      closeGlobalContactModal();
+      window.location.href = `tel:${phone}`;
+    }
+  };
+  actionsEl.appendChild(callBtn);
+
+  const waBtn = document.createElement('button');
+  waBtn.type = 'button';
+  waBtn.className = 'btn-wa-choice';
+  waBtn.textContent = `💬 واتساب (${wa})`;
+  waBtn.onclick = () => {
+    closeGlobalContactModal();
+    window.open(toSaudiWhatsAppUrl(wa), '_blank', 'noopener');
+  };
+  actionsEl.appendChild(waBtn);
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'btn-cancel-choice';
+  cancelBtn.textContent = 'إلغاء';
+  cancelBtn.onclick = closeGlobalContactModal;
+  actionsEl.appendChild(cancelBtn);
+
+  modal.classList.add('open');
+}
+
+function renderPhoneTriggerButton(phoneStr, personName = '') {
+  const phone = sanitizeSaudiDigits(phoneStr);
+  if (!phone) return '';
+  const safeName = (personName || '').toString().replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  return `<button type="button" class="phone-trigger" onclick="openGlobalContactChoice('${phone}', '${phone}', '${safeName}')" title="اضغط للاختيار: اتصال أو واتساب">📱 <span dir="ltr">${phone}</span></button>`;
+}
+
 async function refreshData(btn) {
   const originalText = btn.innerHTML;
   btn.disabled = true;
