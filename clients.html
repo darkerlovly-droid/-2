@@ -3,9 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>العملاء | مكتب تواصل</title>
+  <title>إدارة العملاء | مكتب تواصل</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .summary-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    body.dark-mode .pill {
+      background: #334155;
+      color: #f1f5f9;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    body.dark-mode .badge {
+      background: #1e3a8a;
+      color: #dbeafe;
+    }
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+  </style>
 </head>
 <body>
 
@@ -22,99 +66,91 @@
 </header>
 
 <div class="container">
-  <!-- نموذج إضافة عميل -->
   <div class="card">
-    <h2>إضافة عميل جديد</h2>
+    <h2 id="form-title">إضافة عميل جديد</h2>
     <form id="client-form">
+      <input type="hidden" id="edit-client-id">
       <div class="form-grid">
         <div class="form-group">
           <label>اسم العميل *</label>
-          <input type="text" id="name" required placeholder="الاسم الثلاثي">
+          <input type="text" id="full_name" placeholder="الاسم الكامل للعميل" required>
         </div>
         <div class="form-group">
-          <label>رقم الجوال *</label>
-          <input type="tel" id="phone" required placeholder="05XXXXXXXX">
+          <label>رقم الجوال الأساسي *</label>
+          <input type="tel" id="phone" placeholder="05xxxxxxxx" required>
+        </div>
+        <div class="form-group">
+          <label>رقم إضافي / واتساب (اختياري)</label>
+          <input type="tel" id="alt_phone" placeholder="05xxxxxxxx">
+        </div>
+        <div class="form-group">
+          <label>صفة العميل</label>
+          <select id="client_type">
+            <option value="مشتري">مشتري</option>
+            <option value="بائع / مالك">بائع / مالك</option>
+            <option value="مستأجر">مستأجر</option>
+            <option value="مؤجر">مؤجر</option>
+            <option value="وسيط / مسوق">وسيط / مسوق</option>
+            <option value="مستثمر">مستثمر</option>
+          </select>
         </div>
         <div class="form-group">
           <label>المنطقة</label>
           <select id="region">
-            <option value="">— اختر المنطقة —</option>
+            <option value="">اختر المنطقة</option>
           </select>
         </div>
         <div class="form-group">
           <label>المدينة</label>
           <select id="city">
-            <option value="">— اختر المدينة —</option>
+            <option value="">اختر المدينة</option>
           </select>
         </div>
         <div class="form-group">
-          <label>نوع العميل</label>
-          <select id="client_type">
-            <option value="مشتري">مشتري</option>
-            <option value="بائع / مالك">بائع / مالك</option>
-            <option value="مستثمر">مستثمر</option>
-            <option value="مسوق / وسيط">مسوق / وسيط</option>
+          <label>الحي</label>
+          <select id="district">
+            <option value="">اختر الحي</option>
           </select>
         </div>
         <div class="form-group">
-          <label>حالة المتابعة</label>
-          <select id="client_status">
-            <option value="جديد">جديد</option>
-            <option value="مهتم">مهتم</option>
-            <option value="قيد التفاوض">قيد التفاوض</option>
-            <option value="مغلق">مغلق</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>البريد الإلكتروني</label>
-          <input type="email" id="email" placeholder="اختياري">
-        </div>
-        <div class="form-group" style="grid-column: 1 / -1;">
           <label>ملاحظات</label>
-          <input type="text" id="notes" placeholder="تفاصيل إضافية عن العميل...">
+          <input type="text" id="notes" placeholder="ملاحظات إضافية عن العميل...">
         </div>
       </div>
       <br>
-      <button type="submit" class="btn btn-primary">حفظ العميل</button>
-    </form>
-  </div>
-
-  <!-- نموذج تسجيل تواصل مع عميل -->
-  <div class="card">
-    <h2>تسجيل تواصل جديد (اتصال / واتساب / زيارة)</h2>
-    <form id="contact-form">
-      <div class="form-grid">
-        <div class="form-group">
-          <label>اختر العميل *</label>
-          <select id="contact_client_id" required></select>
-        </div>
-        <div class="form-group">
-          <label>نوع التواصل *</label>
-          <select id="contact_type" required>
-            <option value="اتصال هاتفي">اتصال هاتفي</option>
-            <option value="واتساب">واتساب</option>
-            <option value="زيارة مكتب">زيارة مكتب</option>
-            <option value="معاينة موقع">معاينة موقع</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>تاريخ التواصل *</label>
-          <input type="date" id="contact_date" required>
-        </div>
-        <div class="form-group">
-          <label>ملخص التواصل</label>
-          <input type="text" id="contact_notes" placeholder="ماذا تم في التواصل؟">
-        </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary" id="save-btn">حفظ العميل</button>
+        <button type="button" class="btn" id="cancel-edit-btn" style="display:none;" onclick="resetClientForm()">إلغاء التعديل</button>
       </div>
-      <br>
-      <button type="submit" class="btn btn-accent">إضافة لسجل التواصل</button>
     </form>
   </div>
 
-  <!-- جدول العملاء مع الإحصائيات من client_stats -->
   <div class="card">
-    <h2>قائمة العملاء والإحصائيات</h2>
-    <input type="text" id="search-box" placeholder="ابحث بالاسم أو الجوال أو المدينة..." style="width: 100%; margin-bottom: 12px;">
+    <h2>قائمة العملاء المسجلين (الأحدث أولاً)</h2>
+
+    <div class="summary-pills">
+      <span class="pill" id="count-clients">إجمالي العملاء: 0</span>
+    </div>
+
+    <div class="filter-bar">
+      <select id="filter-type">
+        <option value="">كل الصفات</option>
+        <option value="مشتري">مشتري</option>
+        <option value="بائع / مالك">بائع / مالك</option>
+        <option value="مستأجر">مستأجر</option>
+        <option value="مؤجر">مؤجر</option>
+        <option value="وسيط / مسوق">وسيط / مسوق</option>
+        <option value="مستثمر">مستثمر</option>
+      </select>
+      <select id="filter-region">
+        <option value="">كل المناطق</option>
+      </select>
+      <select id="filter-city">
+        <option value="">كل المدن</option>
+      </select>
+      <input type="text" id="search-input" placeholder="ابحث بالاسم أو الجوال أو المدينة أو الملاحظات...">
+    </div>
+
     <div class="table-wrap">
       <table>
         <thead>
@@ -122,19 +158,16 @@
             <th>#</th>
             <th>الاسم</th>
             <th>الجوال</th>
+            <th>الصفة</th>
+            <th>المنطقة</th>
             <th>المدينة</th>
-            <th>النوع</th>
-            <th>الحالة</th>
-            <th>الاتصالات</th>
-            <th>العروض</th>
-            <th>الطلبات</th>
-            <th>الصفقات</th>
-            <th>إجمالي العمولات</th>
-            <th>إجراء</th>
+            <th>الحي</th>
+            <th>ملاحظات</th>
+            <th>إجراءات</th>
           </tr>
         </thead>
         <tbody id="clients-table">
-          <tr><td colspan="12">جاري التحميل...</td></tr>
+          <tr><td colspan="9">جاري التحميل...</td></tr>
         </tbody>
       </table>
     </div>
@@ -146,156 +179,259 @@
 <script src="js/config.js"></script>
 <script>
   let allClients = [];
-  let allLocations = [];
-  document.getElementById('contact_date').valueAsDate = new Date();
 
-  const regionSel = document.getElementById('region');
-  const citySel = document.getElementById('city');
+  const regionSelect = document.getElementById('region');
+  const citySelect = document.getElementById('city');
+  const districtSelect = document.getElementById('district');
 
-  function populateRegions(defaultRegion = 'القصيم', defaultCity = 'عنيزة') {
-    const regions = [...new Set(allLocations.map(x => x.region).filter(Boolean))].sort();
-    regionSel.innerHTML = '<option value="">— اختر المنطقة —</option>' +
-      regions.map(r => `<option value="${r}">${r}</option>`).join('');
+  const filterType = document.getElementById('filter-type');
+  const filterRegion = document.getElementById('filter-region');
+  const filterCity = document.getElementById('filter-city');
+  const searchInput = document.getElementById('search-input');
 
-    if (regions.includes(defaultRegion)) {
-      regionSel.value = defaultRegion;
-      populateCities(defaultRegion, defaultCity);
-    }
+  function cleanVal(v) {
+    return (v || '').toString().trim().replace(/\s+/g, ' ');
   }
 
-  function populateCities(selectedRegion, defaultCity = '') {
-    const cities = [...new Set(
-      allLocations
-        .filter(x => x.region === selectedRegion)
-        .map(x => x.city)
-        .filter(Boolean)
-    )].sort();
+  async function initClientLocationSelectors(forceRefresh = false) {
+    const locations = await fetchAllSystemLocations(forceRefresh);
 
-    citySel.innerHTML = '<option value="">— اختر المدينة —</option>' +
-      cities.map(c => `<option value="${c}">${c}</option>`).join('');
+    // قوائم نموذج الإضافة/التعديل
+    fillRegionSelect(regionSelect, locations, 'اختر المنطقة');
+    fillCitySelect(citySelect, regionSelect.value, locations, 'اختر المدينة');
+    fillDistrictSelect(districtSelect, regionSelect.value, citySelect.value, locations, 'اختر الحي');
 
-    if (defaultCity && cities.includes(defaultCity)) {
-      citySel.value = defaultCity;
-    }
+    // قوائم شريط الفلترة
+    fillRegionSelect(filterRegion, locations, 'كل المناطق');
+    fillCitySelect(filterCity, filterRegion.value, locations, 'كل المدن');
   }
 
-  regionSel.addEventListener('change', () => {
-    populateCities(regionSel.value);
-  });
+  function bindLocationEvents() {
+    regionSelect.addEventListener('change', () => {
+      fillCitySelect(citySelect, regionSelect.value, systemLocationsCache, 'اختر المدينة');
+      fillDistrictSelect(districtSelect, regionSelect.value, citySelect.value, systemLocationsCache, 'اختر الحي');
+    });
 
-  async function loadLocations() {
-    const { data } = await db.from('locations').select('region, city').range(0, 1999);
-    if (data) {
-      allLocations = data;
-      populateRegions('القصيم', 'عنيزة');
+    citySelect.addEventListener('change', () => {
+      fillDistrictSelect(districtSelect, regionSelect.value, citySelect.value, systemLocationsCache, 'اختر الحي');
+    });
+
+    filterRegion.addEventListener('change', () => {
+      fillCitySelect(filterCity, filterRegion.value, systemLocationsCache, 'كل المدن');
+      renderClientsTable();
+    });
+
+    filterCity.addEventListener('change', renderClientsTable);
+    filterType.addEventListener('change', renderClientsTable);
+    searchInput.addEventListener('input', renderClientsTable);
+  }
+
+  function renderClientsTable() {
+    const typeVal = filterType.value;
+    const regVal = filterRegion.value;
+    const citVal = filterCity.value;
+    const q = cleanVal(searchInput.value).toLowerCase();
+
+    const filtered = allClients.filter(c => {
+      const name = cleanVal(c.full_name || c.name);
+      const phone = cleanVal(c.phone || c.mobile);
+      const altPhone = cleanVal(c.alt_phone || c.phone2);
+      const cType = cleanVal(c.client_type || c.type);
+      const reg = cleanVal(c.region);
+      const cit = cleanVal(c.city);
+      const dist = cleanVal(c.district);
+      const notes = cleanVal(c.notes);
+
+      if (typeVal && cType !== typeVal) return false;
+      if (regVal && normalizeLocKey(reg) !== normalizeLocKey(regVal)) return false;
+      if (citVal && normalizeLocKey(cit) !== normalizeLocKey(citVal)) return false;
+      if (q && !`${name} ${phone} ${altPhone} ${cType} ${reg} ${cit} ${dist} ${notes}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+
+    document.getElementById('count-clients').textContent = `إجمالي العملاء: ${filtered.length}`;
+
+    const tbody = document.getElementById('clients-table');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9">لا يوجد عملاء مطابقون للبحث</td></tr>';
+      return;
     }
+
+    tbody.innerHTML = filtered.map(c => {
+      const name = cleanVal(c.full_name || c.name) || '—';
+      const phone = cleanVal(c.phone || c.mobile) || '—';
+      const altPhone = cleanVal(c.alt_phone || c.phone2);
+      const cType = cleanVal(c.client_type || c.type) || '—';
+      const reg = cleanVal(c.region) || '—';
+      const cit = cleanVal(c.city) || '—';
+      const dist = cleanVal(c.district) || '—';
+      const notes = cleanVal(c.notes) || '—';
+
+      return `
+        <tr>
+          <td>${c.id}</td>
+          <td><strong>${name}</strong></td>
+          <td dir="ltr" style="text-align:right;">
+            ${phone}${altPhone ? `<br><small style="color:#64748b;">${altPhone}</small>` : ''}
+          </td>
+          <td><span class="badge">${cType}</span></td>
+          <td>${reg}</td>
+          <td>${cit}</td>
+          <td>${dist}</td>
+          <td>${notes}</td>
+          <td class="actions-cell">
+            <button type="button" class="btn btn-primary" onclick="editClient(${c.id})">تعديل</button>
+            <button type="button" class="btn btn-danger" onclick="deleteClient(${c.id})">حذف</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
   }
 
   async function loadClients() {
-    const { data, error } = await db.from('client_stats').select('*').order('id', { ascending: false });
-    if (error) {
-      showToast('خطأ في جلب البيانات: ' + error.message, true);
-      return;
-    }
-    allClients = data || [];
-    renderClients(allClients);
-
-    const select = document.getElementById('contact_client_id');
-    select.innerHTML = allClients.map(c => `<option value="${c.id}">${c.name} (${c.phone})</option>`).join('');
-  }
-
-  function renderClients(list) {
     const tbody = document.getElementById('clients-table');
-    if (list.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="12">لا توجد نتائج مطابقة</td></tr>';
-      return;
+    try {
+      await initClientLocationSelectors(false);
+
+      const { data, error } = await db
+        .from('clients')
+        .select('*')
+        .order('id', { ascending: false })
+        .range(0, 2999);
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="9">خطأ في تحميل العملاء: ${error.message}</td></tr>`;
+        showToast('خطأ في جلب العملاء: ' + error.message, true);
+        return;
+      }
+
+      allClients = Array.isArray(data) ? data : [];
+      renderClientsTable();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="9">خطأ غير متوقع: ${err.message || err}</td></tr>`;
     }
-    tbody.innerHTML = list.map(c => `<tr>
-      <td>${c.id}</td>
-      <td>${c.name}</td>
-      <td dir="ltr">${c.phone}</td>
-      <td>${c.city || '—'}</td>
-      <td>${c.client_type || '—'}</td>
-      <td><span class="badge">${c.status || 'نشط'}</span></td>
-      <td>${c.contacts_count || 0}</td>
-      <td>${c.listings_count || 0}</td>
-      <td>${c.requests_count || 0}</td>
-      <td>${c.deals_count || 0}</td>
-      <td>${formatMoney(c.total_commission)}</td>
-      <td><button class="btn btn-danger" onclick="deleteClient(${c.id})">حذف</button></td>
-    </tr>`).join('');
   }
 
-  // إضافة عميل
+  function editClient(id) {
+    const c = allClients.find(x => x.id === id);
+    if (!c) return;
+
+    document.getElementById('edit-client-id').value = c.id;
+    document.getElementById('full_name').value = cleanVal(c.full_name || c.name);
+    document.getElementById('phone').value = cleanVal(c.phone || c.mobile);
+    document.getElementById('alt_phone').value = cleanVal(c.alt_phone || c.phone2);
+    document.getElementById('client_type').value = cleanVal(c.client_type || c.type) || 'مشتري';
+
+    // ضبط المنطقة ثم المدينة ثم الحي بالتتابع
+    const reg = cleanVal(c.region);
+    const cit = cleanVal(c.city);
+    const dist = cleanVal(c.district);
+
+    regionSelect.value = reg;
+    fillCitySelect(citySelect, reg, systemLocationsCache, 'اختر المدينة');
+    citySelect.value = cit;
+    fillDistrictSelect(districtSelect, reg, cit, systemLocationsCache, 'اختر الحي');
+    districtSelect.value = dist;
+
+    document.getElementById('notes').value = cleanVal(c.notes);
+    document.getElementById('form-title').textContent = `تعديل بيانات العميل #${c.id}`;
+    document.getElementById('save-btn').textContent = 'تحديث بيانات العميل';
+    document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetClientForm() {
+    document.getElementById('client-form').reset();
+    document.getElementById('edit-client-id').value = '';
+    document.getElementById('form-title').textContent = 'إضافة عميل جديد';
+    document.getElementById('save-btn').textContent = 'حفظ العميل';
+    document.getElementById('cancel-edit-btn').style.display = 'none';
+
+    fillCitySelect(citySelect, '', systemLocationsCache, 'اختر المدينة');
+    fillDistrictSelect(districtSelect, '', '', systemLocationsCache, 'اختر الحي');
+  }
+
   document.getElementById('client-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const editId = document.getElementById('edit-client-id').value;
+    const fullName = cleanVal(document.getElementById('full_name').value);
+    const phone = cleanVal(document.getElementById('phone').value);
+    const altPhone = cleanVal(document.getElementById('alt_phone').value);
+    const clientType = document.getElementById('client_type').value;
+    const region = cleanVal(regionSelect.value);
+    const city = cleanVal(citySelect.value);
+    const district = cleanVal(districtSelect.value);
+    const notes = cleanVal(document.getElementById('notes').value);
+
+    if (!fullName || !phone) {
+      showToast('يرجى إدخال اسم العميل ورقم الجوال', true);
+      return;
+    }
+
     const payload = {
-      name: document.getElementById('name').value.trim(),
-      phone: document.getElementById('phone').value.trim(),
-      city: citySel.value || null,
-      client_type: document.getElementById('client_type').value,
-      client_status: document.getElementById('client_status').value,
-      email: document.getElementById('email').value.trim() || null,
-      notes: document.getElementById('notes').value.trim() || null
+      full_name: fullName,
+      phone: phone,
+      alt_phone: altPhone || null,
+      client_type: clientType || null,
+      region: region || null,
+      city: city || null,
+      district: district || null,
+      notes: notes || null
     };
 
-    const { error } = await db.from('clients').insert([payload]);
-    if (error) {
-      showToast('خطأ: ' + error.message, true);
+    if (editId) {
+      const { error } = await db
+        .from('clients')
+        .update(payload)
+        .eq('id', Number(editId));
+
+      if (error) {
+        showToast('خطأ في تحديث العميل: ' + error.message, true);
+      } else {
+        showToast('تم تحديث بيانات العميل بنجاح');
+        resetClientForm();
+        await loadClients();
+      }
     } else {
-      showToast('تم حفظ العميل بنجاح');
-      e.target.reset();
-      populateRegions('القصيم', 'عنيزة');
-      loadClients();
+      const { error } = await db
+        .from('clients')
+        .insert([payload]);
+
+      if (error) {
+        showToast('خطأ في حفظ العميل: ' + error.message, true);
+      } else {
+        showToast('تم حفظ العميل الجديد في أول سطر');
+        resetClientForm();
+        await loadClients();
+      }
     }
   });
 
-  // تسجيل تواصل
-  document.getElementById('contact-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const clientId = Number(document.getElementById('contact_client_id').value);
-    const payload = {
-      client_id: clientId,
-      contact_type: document.getElementById('contact_type').value,
-      contact_date: document.getElementById('contact_date').value,
-      notes: document.getElementById('contact_notes').value.trim() || null
-    };
-
-    const { error } = await db.from('client_contacts').insert([payload]);
-    if (error) {
-      showToast('خطأ: ' + error.message, true);
-    } else {
-      await db.from('clients').update({ last_contact: new Date().toISOString() }).eq('id', clientId);
-      showToast('تم تسجيل التواصل بنجاح');
-      document.getElementById('contact_notes').value = '';
-      loadClients();
-    }
-  });
-
-  // حذف عميل
   async function deleteClient(id) {
-    if (!confirm('هل أنت متأكد من حذف هذا العميل؟')) return;
-    const { error } = await db.from('clients').delete().eq('id', id);
-    if (error) showToast('خطأ في الحذف: ' + error.message, true);
-    else {
+    const target = allClients.find(x => x.id === id);
+    const name = target ? cleanVal(target.full_name || target.name) : `#${id}`;
+    if (!confirm(`هل تريد حذف العميل "${name}"؟`)) return;
+
+    const { error } = await db
+      .from('clients')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      showToast('خطأ في حذف العميل: ' + error.message, true);
+    } else {
       showToast('تم حذف العميل');
-      loadClients();
+      await loadClients();
     }
   }
 
-  // البحث الفوري
-  document.getElementById('search-box').addEventListener('input', (e) => {
-    const q = e.target.value.toLowerCase();
-    const filtered = allClients.filter(c =>
-      (c.name && c.name.toLowerCase().includes(q)) ||
-      (c.phone && c.phone.includes(q)) ||
-      (c.city && c.city.toLowerCase().includes(q))
-    );
-    renderClients(filtered);
+  document.addEventListener('DOMContentLoaded', async () => {
+    bindLocationEvents();
+    await loadClients();
   });
-
-  loadLocations();
-  loadClients();
 </script>
 </body>
 </html>
