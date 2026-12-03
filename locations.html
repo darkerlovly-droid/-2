@@ -95,7 +95,6 @@
         </div>
       </div>
 
-      <!-- عرض الأحياء القديمة المسجلة لنفس المنطقة والمدينة فور كتابتهما -->
       <div id="existing-districts-box" class="existing-districts-box">
         <div id="existing-districts-title" style="font-weight:bold; margin-bottom:6px; font-size:13px;"></div>
         <div id="existing-districts-tags"></div>
@@ -158,14 +157,13 @@
   const searchInput = document.getElementById('search-input');
   const existingBox = document.getElementById('existing-districts-box');
 
-  // مرجع المدن والمحافظات بمناطقها الإدارية لمنع الخطأ الجغرافي
   const CITY_TO_REGION = {
     'الرياض': 'الرياض', 'الخرج': 'الرياض', 'الدرعية': 'الرياض', 'الدوادمي': 'الرياض',
     'المجمعة': 'الرياض', 'القويعية': 'الرياض', 'وادي الدواسر': 'الرياض', 'الأفلاج': 'الرياض',
     'الزلفي': 'الرياض', 'شقراء': 'الرياض', 'حوطة بني تميم': 'الرياض', 'عفيف': 'الرياض',
     'السليل': 'الرياض', 'ضرما': 'الرياض', 'المزاحمية': 'الرياض', 'رماح': 'الرياض',
     'ثادق': 'الرياض', 'حريملاء': 'الرياض', 'الحريق': 'الرياض', 'مرات': 'الرياض',
-    'الدلم': 'الرياض', 'الغاط': 'الرياض',
+    'الدلم': 'الرياض', 'الغاط': 'الرياض', 'ملهم': 'الرياض',
     'بريدة': 'القصيم', 'عنيزة': 'القصيم', 'الرس': 'القصيم', 'المذنب': 'القصيم',
     'البكيرية': 'القصيم', 'البدائع': 'القصيم', 'الأسياح': 'القصيم', 'النبهانية': 'القصيم',
     'عيون الجواء': 'القصيم', 'رياض الخبراء': 'القصيم', 'الشماسية': 'القصيم', 'ضرية': 'القصيم',
@@ -203,12 +201,10 @@
       .replace(/ى/gu, 'ي');
   }
 
-  // خريطة موحدة لأسماء المدن للتحقق السريع
   const NORMALIZED_CITY_TO_REGION = Object.fromEntries(
     Object.entries(CITY_TO_REGION).map(([c, r]) => [normalizeGeo(c), r])
   );
 
-  // إظهار الأحياء المسجلة مسبقاً لنفس المنطقة والمدينة فور كتابتهما
   function showExistingDistrictsPreview() {
     const reg = cleanText(regionInput.value);
     const cit = cleanText(cityInput.value);
@@ -226,9 +222,7 @@
     );
 
     const oldDistricts = [...new Set(
-      matchingRows
-        .map(x => cleanText(x.district))
-        .filter(Boolean)
+      matchingRows.map(x => cleanText(x.district)).filter(Boolean)
     )].sort((a, b) => a.localeCompare(b, 'ar'));
 
     listEl.innerHTML = oldDistricts.map(d => `<option value="${d}">`).join('');
@@ -292,7 +286,7 @@
     const prevCity = filterCity.value;
 
     const filtered = selectedRegion
-      ? allLocations.filter(x => cleanText(x.region) === selectedRegion)
+      ? allLocations.filter(x => normalizeGeo(x.region) === normalizeGeo(selectedRegion))
       : allLocations;
 
     const cities = [...new Set(filtered.map(x => cleanText(x.city)).filter(Boolean))]
@@ -314,8 +308,8 @@
       const c = cleanText(item.city);
       const d = cleanText(item.district);
 
-      if (reg && r !== reg) return false;
-      if (cit && c !== cit) return false;
+      if (reg && normalizeGeo(r) !== normalizeGeo(reg)) return false;
+      if (cit && normalizeGeo(c) !== normalizeGeo(cit)) return false;
       if (q && !`${r} ${c} ${d}`.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -343,58 +337,25 @@
       `;
     }).join('');
   }
-async function fetchAllLocations() {
-    const pageSize = 1000;
-    let from = 0;
-    let combined = [];
-
-    while (true) {
-      const { data, error } = await db
-        .from('locations')
-        .select('*')
-        .order('id', { ascending: false })
-        .range(from, from + pageSize - 1);
-
-      if (error) throw error;
-      if (!data || data.length === 0) break;
-
-      combined = combined.concat(data);
-      if (data.length < pageSize) break;
-      from += pageSize;
-    }
-
-    return combined;
-  }
 
   async function loadLocations() {
     const tbody = document.getElementById('locations-table');
     try {
-      allLocations = await fetchAllLocations();
+      allLocations = await fetchAllSystemLocations(true);
       updateSuggestionsAndFilters();
       showExistingDistrictsPreview();
       renderTable();
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="5">خطأ في التحميل: ${err.message || err}</td></tr>`;
-      showToast('خطأ في جلب المواقع: ' + (err.message || err), true);
-    }
-  }
-      allLocations = Array.isArray(data) ? data : [];
-      updateSuggestionsAndFilters();
-      showExistingDistrictsPreview();
-      renderTable();
-    } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="5">خطأ غير متوقع: ${err.message || err}</td></tr>`;
     }
   }
 
-  // قواعد الإضافة الصارمة
   document.getElementById('location-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const region = cleanText(regionInput.value);
     const city = cleanText(cityInput.value);
     const district = cleanText(districtInput.value);
 
-    // 1. التسلسل الهرمي الإجباري
     if (!region) {
       showToast('يجب إدخال المنطقة أولاً', true);
       return;
@@ -404,7 +365,6 @@ async function fetchAllLocations() {
       return;
     }
 
-    // 2. منع التضارب الجغرافي للمدينة مع المنطقة
     if (city) {
       const expectedRegion = NORMALIZED_CITY_TO_REGION[normalizeGeo(city)];
       if (expectedRegion && normalizeGeo(region) !== normalizeGeo(expectedRegion)) {
@@ -423,7 +383,6 @@ async function fetchAllLocations() {
       }
     }
 
-    // 3. منع التكرار تماماً على نفس المستوى (منطقة فقط / منطقة+مدينة / منطقة+مدينة+حي)
     const duplicateExact = allLocations.find(x =>
       normalizeGeo(x.region) === normalizeGeo(region) &&
       normalizeGeo(x.city) === normalizeGeo(city) &&
@@ -436,7 +395,6 @@ async function fetchAllLocations() {
       return;
     }
 
-    // 4. الحفظ في قاعدة البيانات ليظهر في أول سطر
     const { error } = await db.from('locations').insert([{
       region,
       city: city || null,
@@ -452,7 +410,6 @@ async function fetchAllLocations() {
     }
   });
 
-  // قواعد الحذف الصارمة
   async function deleteLocation(id) {
     const target = allLocations.find(x => x.id === id);
     if (!target) return;
@@ -461,7 +418,6 @@ async function fetchAllLocations() {
     const cit = cleanText(target.city);
     const dist = cleanText(target.district);
 
-    // 1. منع حذف منطقة لها مدن
     if (reg && !cit && !dist) {
       const hasCities = allLocations.some(x =>
         x.id !== target.id &&
@@ -474,7 +430,6 @@ async function fetchAllLocations() {
       }
     }
 
-    // 2. منع حذف مدينة لها أحياء
     if (reg && cit && !dist) {
       const hasDistricts = allLocations.some(x =>
         x.id !== target.id &&
@@ -488,7 +443,6 @@ async function fetchAllLocations() {
       }
     }
 
-    // 3. الحذف الكامل للسجل المسموح به
     const label = [reg, cit, dist].filter(Boolean).join(' — ') || `السجل #${id}`;
     if (!confirm(`هل تريد حذف هذا السجل بالكامل: ${label}؟`)) {
       return;
