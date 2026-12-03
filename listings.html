@@ -126,8 +126,8 @@
           <input type="text" id="owner_name" placeholder="اسم المالك أو المنسق">
         </div>
         <div class="form-group">
-          <label>جوال المالك / المعلن</label>
-          <input type="tel" id="owner_phone" placeholder="05xxxxxxxx">
+          <label>جوال المالك / المعلن (05xxxxxxxx)</label>
+          <input type="tel" id="owner_phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx">
         </div>
         <div class="form-group">
           <label>الحالة</label>
@@ -188,12 +188,13 @@
             <th>الحي</th>
             <th>المساحة</th>
             <th>السعر</th>
+            <th>المالك / التواصل</th>
             <th>الحالة</th>
             <th>إجراءات</th>
           </tr>
         </thead>
         <tbody id="listings-table">
-          <tr><td colspan="10">جاري التحميل...</td></tr>
+          <tr><td colspan="11">جاري التحميل...</td></tr>
         </tbody>
       </table>
     </div>
@@ -209,6 +210,7 @@
   const regionSelect = document.getElementById('region');
   const citySelect = document.getElementById('city');
   const districtSelect = document.getElementById('district');
+  const ownerPhoneInput = document.getElementById('owner_phone');
 
   const filterOfferType = document.getElementById('filter-offer-type');
   const filterRegion = document.getElementById('filter-region');
@@ -220,15 +222,17 @@
     return (v || '').toString().trim().replace(/\s+/g, ' ');
   }
 
+  ownerPhoneInput.addEventListener('input', () => {
+    ownerPhoneInput.value = sanitizeSaudiDigits(ownerPhoneInput.value);
+  });
+
   async function initListingLocationSelectors(forceRefresh = false) {
     const locations = await fetchAllSystemLocations(forceRefresh);
 
-    // قوائم النموذج
     fillRegionSelect(regionSelect, locations, 'اختر المنطقة');
     fillCitySelect(citySelect, regionSelect.value, locations, 'اختر المدينة');
     fillDistrictSelect(districtSelect, regionSelect.value, citySelect.value, locations, 'اختر الحي');
 
-    // قوائم الفلاتر
     fillRegionSelect(filterRegion, locations, 'كل المناطق');
     fillCitySelect(filterCity, filterRegion.value, locations, 'كل المدن');
     fillDistrictSelect(filterDistrict, filterRegion.value, filterCity.value, locations, 'كل الأحياء');
@@ -275,7 +279,7 @@
       const cit = cleanVal(item.city);
       const dist = cleanVal(item.district);
       const ownerName = cleanVal(item.owner_name);
-      const ownerPhone = cleanVal(item.owner_phone);
+      const ownerPhone = cleanVal(item.owner_phone || item.phone);
       const notes = cleanVal(item.notes || item.description);
 
       if (offerVal && offer !== offerVal) return false;
@@ -292,7 +296,7 @@
 
     const tbody = document.getElementById('listings-table');
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="10">لا توجد عروض مطابقة للبحث</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="11">لا توجد عروض مطابقة للبحث</td></tr>';
       return;
     }
 
@@ -306,7 +310,13 @@
       const dist = cleanVal(item.district) || '—';
       const area = item.area ? `${Number(item.area).toLocaleString('ar-SA')} م²` : '—';
       const price = item.price ? formatMoney(item.price) : '—';
+      const ownerName = cleanVal(item.owner_name);
+      const ownerPhone = sanitizeSaudiDigits(item.owner_phone || item.phone);
       const status = cleanVal(item.status) || 'متاح';
+
+      const ownerCellHtml = (ownerName || ownerPhone)
+        ? `${ownerName ? `<div><strong>${ownerName}</strong></div>` : ''}${ownerPhone ? `<div style="margin-top:4px;">${renderPhoneTriggerButton(ownerPhone, ownerName)}</div>` : ''}`
+        : '—';
 
       return `
         <tr>
@@ -318,6 +328,7 @@
           <td>${dist}</td>
           <td>${area}</td>
           <td>${price}</td>
+          <td>${ownerCellHtml}</td>
           <td><span class="badge">${status}</span></td>
           <td class="actions-cell">
             <button type="button" class="btn btn-primary" onclick="editListing(${item.id})">تعديل</button>
@@ -340,7 +351,7 @@
         .range(0, 2999);
 
       if (error) {
-        tbody.innerHTML = `<tr><td colspan="10">خطأ في تحميل العروض: ${error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11">خطأ في تحميل العروض: ${error.message}</td></tr>`;
         showToast('خطأ في جلب العقارات والعروض: ' + error.message, true);
         return;
       }
@@ -348,7 +359,7 @@
       allListings = Array.isArray(data) ? data : [];
       renderListingsTable();
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="10">خطأ غير متوقع: ${err.message || err}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="11">خطأ غير متوقع: ${err.message || err}</td></tr>`;
     }
   }
 
@@ -374,7 +385,7 @@
     document.getElementById('area').value = item.area ?? '';
     document.getElementById('price').value = item.price ?? '';
     document.getElementById('owner_name').value = cleanVal(item.owner_name);
-    document.getElementById('owner_phone').value = cleanVal(item.owner_phone);
+    ownerPhoneInput.value = sanitizeSaudiDigits(item.owner_phone || item.phone);
     document.getElementById('status').value = cleanVal(item.status) || 'متاح';
     document.getElementById('notes').value = cleanVal(item.notes || item.description);
 
@@ -408,12 +419,18 @@
     const areaVal = document.getElementById('area').value;
     const priceVal = document.getElementById('price').value;
     const ownerName = cleanVal(document.getElementById('owner_name').value);
-    const ownerPhone = cleanVal(document.getElementById('owner_phone').value);
+    const ownerPhone = sanitizeSaudiDigits(ownerPhoneInput.value);
     const status = document.getElementById('status').value;
     const notes = cleanVal(document.getElementById('notes').value);
 
     if (!title || !region || !city) {
       showToast('يرجى إدخال عنوان العرض وتحديد المنطقة والمدينة', true);
+      return;
+    }
+
+    if (ownerPhone && !/^05\d{8}$/.test(ownerPhone)) {
+      showToast('رقم جوال المالك يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
+      ownerPhoneInput.focus();
       return;
     }
 
@@ -432,31 +449,17 @@
       notes: notes || null
     };
 
-    if (editId) {
-      const { error } = await db
-        .from('listings')
-        .update(payload)
-        .eq('id', Number(editId));
+    const { error } = editId
+      ? await db.from('listings').update(payload).eq('id', Number(editId))
+      : await db.from('listings').insert([payload]);
 
-      if (error) {
-        showToast('خطأ في تحديث العرض: ' + error.message, true);
-      } else {
-        showToast('تم تحديث العرض العقاري بنجاح');
-        resetListingForm();
-        await loadListings();
-      }
+    if (error) {
+      showToast('خطأ في حفظ العرض: ' + error.message, true);
     } else {
-      const { error } = await db
-        .from('listings')
-        .insert([payload]);
-
-      if (error) {
-        showToast('خطأ في حفظ العرض: ' + error.message, true);
-      } else {
-        showToast('تم حفظ العرض العقاري الجديد في أول سطر');
-        resetListingForm();
-        await loadListings();
-      }
+      showToast(editId ? 'تم تحديث العرض العقاري بنجاح' : 'تم حفظ العرض العقاري الجديد في أول سطر');
+      await syncClientTypeInDB(null, ownerPhone, ownerName);
+      resetListingForm();
+      await loadListings();
     }
   });
 
@@ -474,6 +477,9 @@
       showToast('خطأ في حذف العرض: ' + error.message, true);
     } else {
       showToast('تم حذف العرض العقاري');
+      if (target) {
+        await syncClientTypeInDB(target.client_id || null, target.owner_phone || target.phone, target.owner_name);
+      }
       await loadListings();
     }
   }
