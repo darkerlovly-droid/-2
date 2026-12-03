@@ -94,7 +94,6 @@
       border-color: #475569;
       color: #f8fafc;
     }
-    /* نافذة اختيار طريقة التواصل (اتصال أم واتساب) */
     .contact-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -297,7 +296,6 @@
   </div>
 </div>
 
-<!-- نافذة الاختيار عند الضغط على رقم الجوال: اتصال أم واتساب -->
 <div id="contact-modal" class="contact-modal-backdrop" onclick="if(event.target===this) closeContactModal()">
   <div class="contact-modal-box">
     <div class="contact-modal-title" id="contact-modal-title">اختر طريقة التواصل</div>
@@ -365,7 +363,6 @@
     window.open(url, '_blank', 'noopener');
   }
 
-  // فتح نافذة الاختيار: اتصال أم واتساب
   function openContactChoice(phoneStr, waStr, clientName) {
     const phone = sanitizeDigits(phoneStr);
     const wa = sanitizeDigits(waStr) || phone;
@@ -489,7 +486,7 @@
       const rPhone = sanitizeDigits(r.client_phone || r.phone || r.mobile);
       if (cPhone && rPhone && cPhone === rPhone) return true;
       const rName = normalizeLocKey(r.client_name || r.name);
-      if (cName && rName && cName === rName) return true;
+      if (cName && rName && cName === lName) return true;
       return false;
     });
 
@@ -747,17 +744,48 @@
       notes: buildNotesWithMeta(pureNotes, region, phone, altPhone)
     };
 
-    const { error } = editId
-      ? await db.from('clients').update(payload).eq('id', Number(editId))
-      : await db.from('clients').insert([payload]);
-
-    if (error) {
-      console.error('Supabase clients save error:', error);
-      showToast('تعذر حفظ العميل: ' + error.message, true);
-    } else {
-      showToast(editId ? `تم التحديث (التصنيف: ${autoType})` : `تم حفظ العميل (التصنيف: ${autoType})`);
+    if (editId) {
+      const { error } = await db.from('clients').update(payload).eq('id', Number(editId));
+      if (error) {
+        console.error('Supabase clients update error:', error);
+        showToast('تعذر تحديث العميل: ' + error.message, true);
+        return;
+      }
+      showToast(`تم التحديث (التصنيف: ${autoType})`);
       resetClientForm();
       await loadClients();
+    } else {
+      const { data: insertedRow, error } = await db
+        .from('clients')
+        .insert([payload])
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Supabase clients insert error:', error);
+        showToast('تعذر حفظ العميل: ' + error.message, true);
+        return;
+      }
+
+      showToast(`تم حفظ العميل في أول سطر (التصنيف: ${autoType})`);
+      resetClientForm();
+
+      filterType.value = '';
+      filterRegion.value = '';
+      fillCitySelect(filterCity, '', systemLocationsCache, 'كل المدن');
+      filterCity.value = '';
+      searchInput.value = '';
+
+      if (insertedRow) {
+        const newItem = { ...insertedRow, client_type: autoType, computed_type: autoType };
+        allClients = [newItem, ...allClients.filter(x => x.id !== newItem.id)];
+        renderClientsTable();
+      } else {
+        await loadClients();
+      }
+
+      const tableEl = document.getElementById('clients-table');
+      if (tableEl) tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });
 
