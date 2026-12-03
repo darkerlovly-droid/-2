@@ -49,6 +49,47 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+    .sub-panel {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px dashed #94a3b8;
+      background: #f8fafc;
+    }
+    body.dark-mode .sub-panel {
+      background: #0f172a;
+      border-color: #475569;
+    }
+    .sub-panel-title {
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #0f172a;
+    }
+    body.dark-mode .sub-panel-title {
+      color: #f1f5f9;
+    }
+    .readonly-field {
+      background: #f1f5f9 !important;
+      cursor: not-allowed;
+      color: #334155;
+    }
+    body.dark-mode .readonly-field {
+      background: #1e293b !important;
+      color: #cbd5e1;
+    }
+    .check-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      font-weight: bold;
+    }
+    .check-inline input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -70,11 +111,8 @@
     <h2 id="listing-form-title">إضافة عرض عقاري جديد</h2>
     <form id="listing-form">
       <input type="hidden" id="edit-listing-id">
+
       <div class="form-grid">
-        <div class="form-group">
-          <label>عنوان العرض / العقار *</label>
-          <input type="text" id="title" placeholder="مثال: دبلكس مودرن / أرض سكنية" required>
-        </div>
         <div class="form-group">
           <label>نوع العرض</label>
           <select id="offer_type">
@@ -83,65 +121,230 @@
             <option value="استثمار">استثمار</option>
           </select>
         </div>
+
         <div class="form-group">
-          <label>تصنيف العقار</label>
-          <select id="property_type">
+          <label>نوع العقار *</label>
+          <select id="property_type" required>
             <option value="أرض">أرض</option>
             <option value="دبلكس">دبلكس</option>
             <option value="فيلا">فيلا</option>
             <option value="شقة">شقة</option>
             <option value="عمارة">عمارة</option>
-            <option value="استراحة / مزرعة">استراحة / مزرعة</option>
-            <option value="محل / تجاري">محل / تجاري</option>
+            <option value="استراحة">استراحة</option>
+            <option value="مزرعة">مزرعة</option>
           </select>
         </div>
+
+        <div class="form-group">
+          <label>عنوان العرض / العقار *</label>
+          <input type="text" id="title" placeholder="مثال: أرض سكنية / دبلكس / مزرعة" required>
+        </div>
+
+        <div class="form-group">
+          <label>المالك / المعلن *</label>
+          <select id="owner_select" required>
+            <option value="">اختر عميلاً مسجلاً أو أضف جديداً</option>
+            <option value="__NEW_CLIENT__">➕ إضافة عميل جديد...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>الجوال * (05xxxxxxxx)</label>
+          <input type="tel" id="owner_phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx" required>
+        </div>
+
         <div class="form-group">
           <label>المنطقة *</label>
           <select id="region" required>
             <option value="">اختر المنطقة</option>
           </select>
         </div>
+
         <div class="form-group">
           <label>المدينة *</label>
           <select id="city" required>
             <option value="">اختر المدينة</option>
           </select>
         </div>
+
         <div class="form-group">
           <label>الحي</label>
           <select id="district">
             <option value="">اختر الحي</option>
           </select>
         </div>
+
         <div class="form-group">
           <label>المساحة (م²)</label>
           <input type="number" step="any" id="area" placeholder="مثال: 450">
         </div>
+
         <div class="form-group">
           <label>السعر (ريال)</label>
           <input type="number" step="any" id="price" placeholder="مثال: 1250000">
         </div>
+
         <div class="form-group">
-          <label>اسم المالك / المعلن</label>
-          <input type="text" id="owner_name" placeholder="اسم المالك أو المنسق">
+          <label>الواجهة</label>
+          <select id="facing">
+            <option value="">اختر الواجهة</option>
+            <option value="شمالية">شمالية</option>
+            <option value="جنوبية">جنوبية</option>
+            <option value="شرقية">شرقية</option>
+            <option value="غربية">غربية</option>
+            <option value="شمالية شرقية">شمالية شرقية</option>
+            <option value="شمالية غربية">شمالية غربية</option>
+            <option value="جنوبية شرقية">جنوبية شرقية</option>
+            <option value="جنوبية غربية">جنوبية غربية</option>
+            <option value="ثلاث شوارع">ثلاث شوارع</option>
+            <option value="أربع شوارع">أربع شوارع</option>
+          </select>
         </div>
+
         <div class="form-group">
-          <label>جوال المالك / المعلن (05xxxxxxxx)</label>
-          <input type="tel" id="owner_phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx">
+          <label>عرض الشارع (متر)</label>
+          <input type="number" step="any" id="street_width" placeholder="مثال: 20">
         </div>
+
         <div class="form-group">
           <label>الحالة</label>
           <select id="status">
             <option value="متاح">متاح</option>
-            <option value="محجوز">محجوز</option>
-            <option value="تم البيع / التأجير">تم البيع / التأجير</option>
+            <option value="تم البيع">تم البيع</option>
+            <option value="تم الإيجار">تم الإيجار</option>
+            <option value="تم الاستثمار">تم الاستثمار</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>ملاحظات / وصف</label>
-          <input type="text" id="notes" placeholder="الواجهة، الشوارع، المميزات...">
+      </div>
+
+      <!-- نموذج إضافة عميل جديد مضمّن عند اختيار "إضافة عميل جديد..." -->
+      <div id="new-client-panel" class="sub-panel" style="display:none;">
+        <div class="sub-panel-title">إضافة عميل جديد مع هذا العرض</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>اسم العميل الجديد *</label>
+            <input type="text" id="new_client_name" placeholder="الاسم الكامل للعميل">
+          </div>
+          <div class="form-group">
+            <label>جوال العميل الجديد * (05xxxxxxxx)</label>
+            <input type="tel" id="new_client_phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx">
+          </div>
+          <div class="form-group">
+            <label>مدينة العميل *</label>
+            <select id="new_client_city">
+              <option value="">اختر المدينة</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>منطقة العميل (تلقائي)</label>
+            <input type="text" id="new_client_region" class="readonly-field" placeholder="تظهر تلقائياً" readonly>
+          </div>
         </div>
       </div>
+
+      <!-- حقول إضافية عند اختيار: دبلكس أو فيلا أو شقة -->
+      <div id="residential-fields" class="sub-panel" style="display:none;">
+        <div class="sub-panel-title">مواصفات السكن (دبلكس / فيلا / شقة)</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>عمر العقار</label>
+            <input type="text" id="property_age" placeholder="مثال: جديد أو 3 سنوات">
+          </div>
+          <div class="form-group">
+            <label>عدد الغرف</label>
+            <input type="number" min="0" id="rooms_count" placeholder="مثال: 5">
+          </div>
+          <div class="form-group">
+            <label>عدد دورات المياه</label>
+            <input type="number" min="0" id="bathrooms_count" placeholder="مثال: 4">
+          </div>
+          <div class="form-group">
+            <label>مجلس رجال</label>
+            <select id="majlis">
+              <option value="">غير محدد</option>
+              <option value="يوجد">يوجد</option>
+              <option value="لا يوجد">لا يوجد</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>مقلط</label>
+            <select id="dining_room">
+              <option value="">غير محدد</option>
+              <option value="يوجد">يوجد</option>
+              <option value="لا يوجد">لا يوجد</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>صالة</label>
+            <select id="living_room">
+              <option value="">غير محدد</option>
+              <option value="يوجد">يوجد</option>
+              <option value="لا يوجد">لا يوجد</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>ملحق</label>
+            <select id="annex">
+              <option value="">غير محدد</option>
+              <option value="يوجد">يوجد</option>
+              <option value="لا يوجد">لا يوجد</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>مدخل سيارة</label>
+            <select id="car_entrance">
+              <option value="">غير محدد</option>
+              <option value="يوجد">يوجد</option>
+              <option value="لا يوجد">لا يوجد</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- حقول إضافية عند اختيار: عمارة -->
+      <div id="building-fields" class="sub-panel" style="display:none;">
+        <div class="sub-panel-title">مواصفات العمارة</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>عدد الأدوار</label>
+            <input type="number" min="0" id="floors_count" placeholder="مثال: 3">
+          </div>
+          <div class="form-group">
+            <label>عدد الشقق</label>
+            <input type="number" min="0" id="apartments_count" placeholder="مثال: 6">
+          </div>
+        </div>
+      </div>
+
+      <!-- حقول إضافية عند اختيار: استراحة أو مزرعة -->
+      <div id="farm-fields" class="sub-panel" style="display:none;">
+        <div class="sub-panel-title">مواصفات الاستراحة / المزرعة</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>عدد النخيل</label>
+            <input type="number" min="0" id="palms_count" placeholder="مثال: 120">
+          </div>
+          <div class="form-group">
+            <label>الأشجار الحمضية</label>
+            <input type="text" id="citrus_trees" placeholder="مثال: يوجد أشجار برتقال وليمون">
+          </div>
+          <div class="form-group">
+            <label class="check-inline">
+              <input type="checkbox" id="has_building">
+              <span>وجود مبنى بالمزرعة / الاستراحة</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- حقل الملاحظات مفتوح دائماً لجميع أنواع العقار -->
+      <div class="form-grid" style="margin-top:14px;">
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>الملاحظات</label>
+          <input type="text" id="notes" placeholder="ملاحظات إضافية عن العقار...">
+        </div>
+      </div>
+
       <br>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button type="submit" class="btn btn-primary" id="listing-save-btn">حفظ العرض</button>
@@ -164,6 +367,16 @@
         <option value="إيجار">إيجار</option>
         <option value="استثمار">استثمار</option>
       </select>
+      <select id="filter-property-type">
+        <option value="">كل أنواع العقار</option>
+        <option value="أرض">أرض</option>
+        <option value="دبلكس">دبلكس</option>
+        <option value="فيلا">فيلا</option>
+        <option value="شقة">شقة</option>
+        <option value="عمارة">عمارة</option>
+        <option value="استراحة">استراحة</option>
+        <option value="مزرعة">مزرعة</option>
+      </select>
       <select id="filter-region">
         <option value="">كل المناطق</option>
       </select>
@@ -173,7 +386,7 @@
       <select id="filter-district">
         <option value="">كل الأحياء</option>
       </select>
-      <input type="text" id="search-input" placeholder="ابحث بالعنوان أو المدينة أو الحي أو الجوال...">
+      <input type="text" id="search-input" placeholder="ابحث بالعنوان أو المالك أو الجوال أو المدينة أو المواصفات...">
     </div>
 
     <div class="table-wrap">
@@ -182,7 +395,7 @@
           <tr>
             <th>#</th>
             <th>العنوان</th>
-            <th>النوع</th>
+            <th>نوع العرض / العقار</th>
             <th>المنطقة</th>
             <th>المدينة</th>
             <th>الحي</th>
@@ -190,11 +403,12 @@
             <th>السعر</th>
             <th>المالك / التواصل</th>
             <th>الحالة</th>
+            <th>ملاحظات ومواصفات</th>
             <th>إجراءات</th>
           </tr>
         </thead>
         <tbody id="listings-table">
-          <tr><td colspan="11">جاري التحميل...</td></tr>
+          <tr><td colspan="12">جاري التحميل...</td></tr>
         </tbody>
       </table>
     </div>
@@ -206,13 +420,53 @@
 <script src="js/config.js"></script>
 <script>
   let allListings = [];
+  let allClientsList = [];
+  let statusManuallyChanged = false;
+
+  const offerTypeSelect = document.getElementById('offer_type');
+  const propertyTypeSelect = document.getElementById('property_type');
+  const titleInput = document.getElementById('title');
+  const ownerSelect = document.getElementById('owner_select');
+  const ownerPhoneInput = document.getElementById('owner_phone');
+
+  const newClientPanel = document.getElementById('new-client-panel');
+  const newClientNameInput = document.getElementById('new_client_name');
+  const newClientPhoneInput = document.getElementById('new_client_phone');
+  const newClientCitySelect = document.getElementById('new_client_city');
+  const newClientRegionInput = document.getElementById('new_client_region');
 
   const regionSelect = document.getElementById('region');
   const citySelect = document.getElementById('city');
   const districtSelect = document.getElementById('district');
-  const ownerPhoneInput = document.getElementById('owner_phone');
+  const areaInput = document.getElementById('area');
+  const priceInput = document.getElementById('price');
+  const facingSelect = document.getElementById('facing');
+  const streetWidthInput = document.getElementById('street_width');
+  const statusSelect = document.getElementById('status');
+  const notesInput = document.getElementById('notes');
+
+  const residentialFields = document.getElementById('residential-fields');
+  const buildingFields = document.getElementById('building-fields');
+  const farmFields = document.getElementById('farm-fields');
+
+  const propertyAgeInput = document.getElementById('property_age');
+  const roomsCountInput = document.getElementById('rooms_count');
+  const bathroomsCountInput = document.getElementById('bathrooms_count');
+  const majlisSelect = document.getElementById('majlis');
+  const diningRoomSelect = document.getElementById('dining_room');
+  const livingRoomSelect = document.getElementById('living_room');
+  const annexSelect = document.getElementById('annex');
+  const carEntranceSelect = document.getElementById('car_entrance');
+
+  const floorsCountInput = document.getElementById('floors_count');
+  const apartmentsCountInput = document.getElementById('apartments_count');
+
+  const palmsCountInput = document.getElementById('palms_count');
+  const citrusTreesInput = document.getElementById('citrus_trees');
+  const hasBuildingCheckbox = document.getElementById('has_building');
 
   const filterOfferType = document.getElementById('filter-offer-type');
+  const filterPropertyType = document.getElementById('filter-property-type');
   const filterRegion = document.getElementById('filter-region');
   const filterCity = document.getElementById('filter-city');
   const filterDistrict = document.getElementById('filter-district');
@@ -222,9 +476,172 @@
     return (v || '').toString().trim().replace(/\s+/g, ' ');
   }
 
-  ownerPhoneInput.addEventListener('input', () => {
-    ownerPhoneInput.value = sanitizeSaudiDigits(ownerPhoneInput.value);
-  });
+  function inferRegionFromCity(cityName) {
+    const normCit = normalizeLocKey(cityName);
+    if (!normCit) return '';
+    const found = (systemLocationsCache || []).find(x => normalizeLocKey(x.city) === normCit);
+    return found ? cleanVal(found.region) : '';
+  }
+
+  // ضبط الحالة الافتراضية بحسب نوع العرض ("متاح" ما لم يتم إتمام الصفقة)
+  function syncStatusByOfferType(force = false) {
+    const offer = offerTypeSelect.value;
+    if (!force && statusManuallyChanged) return;
+    statusSelect.value = 'متاح';
+    if (offer === 'بيع') {
+      statusSelect.options[1].text = 'تم البيع';
+    } else if (offer === 'إيجار') {
+      statusSelect.options[1].text = 'تم الإيجار';
+    } else if (offer === 'استثمار') {
+      statusSelect.options[1].text = 'تم الاستثمار';
+    }
+  }
+
+  // إظهار الحقول الإضافية بحسب نوع العقار المختار
+  function updateDynamicPropertyFields() {
+    const pType = propertyTypeSelect.value;
+    const isResidential = ['دبلكس', 'فيلا', 'شقة'].includes(pType);
+    const isBuilding = pType === 'عمارة';
+    const isFarm = ['استراحة', 'مزرعة'].includes(pType);
+
+    residentialFields.style.display = isResidential ? 'block' : 'none';
+    buildingFields.style.display = isBuilding ? 'block' : 'none';
+    farmFields.style.display = isFarm ? 'block' : 'none';
+  }
+
+  function populateClientsDropdown(selectedName = '') {
+    const options = [
+      '<option value="">اختر عميلاً مسجلاً أو أضف جديداً</option>',
+      '<option value="__NEW_CLIENT__">➕ إضافة عميل جديد...</option>'
+    ];
+    for (const c of allClientsList) {
+      const cName = cleanVal(c.name);
+      if (!cName) continue;
+      options.push(`<option value="${c.id}">${cName} (${sanitizeSaudiDigits(c.phone) || 'بدون جوال'})</option>`);
+    }
+    ownerSelect.innerHTML = options.join('');
+
+    if (selectedName) {
+      const matched = allClientsList.find(c => normalizeLocKey(c.name) === normalizeLocKey(selectedName));
+      if (matched) {
+        ownerSelect.value = String(matched.id);
+      }
+    }
+  }
+
+  function toggleNewClientPanel() {
+    const isNew = ownerSelect.value === '__NEW_CLIENT__';
+    newClientPanel.style.display = isNew ? 'block' : 'none';
+
+    if (isNew) {
+      fillCitySelect(newClientCitySelect, '', systemLocationsCache, 'اختر المدينة');
+      if (citySelect.value) {
+        newClientCitySelect.value = citySelect.value;
+        newClientRegionInput.value = inferRegionFromCity(citySelect.value);
+      }
+      newClientNameInput.focus();
+    } else if (ownerSelect.value) {
+      const found = allClientsList.find(c => String(c.id) === String(ownerSelect.value));
+      if (found) {
+        const p = sanitizeSaudiDigits(found.phone);
+        if (p) ownerPhoneInput.value = p;
+        const cCity = cleanVal(found.city);
+        if (cCity && !citySelect.value) {
+          const reg = inferRegionFromCity(cCity);
+          if (reg && [...regionSelect.options].some(o => o.value === reg)) {
+            regionSelect.value = reg;
+            fillCitySelect(citySelect, reg, systemLocationsCache, 'اختر المدينة');
+          }
+          if ([...citySelect.options].some(o => o.value === cCity)) {
+            citySelect.value = cCity;
+            fillDistrictSelect(districtSelect, regionSelect.value, cCity, systemLocationsCache, 'اختر الحي');
+          }
+        }
+      }
+    }
+  }
+
+  function serializeExtraSpecsToNotes() {
+    const pType = propertyTypeSelect.value;
+    const parts = [];
+
+    const facing = cleanVal(facingSelect.value);
+    const streetWidth = cleanVal(streetWidthInput.value);
+    if (facing) parts.push(`الواجهة: ${facing}`);
+    if (streetWidth) parts.push(`عرض الشارع: ${streetWidth}م`);
+
+    if (['دبلكس', 'فيلا', 'شقة'].includes(pType)) {
+      if (cleanVal(propertyAgeInput.value)) parts.push(`عمر العقار: ${cleanVal(propertyAgeInput.value)}`);
+      if (cleanVal(roomsCountInput.value)) parts.push(`عدد الغرف: ${cleanVal(roomsCountInput.value)}`);
+      if (cleanVal(bathroomsCountInput.value)) parts.push(`دورات المياه: ${cleanVal(bathroomsCountInput.value)}`);
+      if (cleanVal(majlisSelect.value)) parts.push(`مجلس رجال: ${cleanVal(majlisSelect.value)}`);
+      if (cleanVal(diningRoomSelect.value)) parts.push(`مقلط: ${cleanVal(diningRoomSelect.value)}`);
+      if (cleanVal(livingRoomSelect.value)) parts.push(`صالة: ${cleanVal(livingRoomSelect.value)}`);
+      if (cleanVal(annexSelect.value)) parts.push(`ملحق: ${cleanVal(annexSelect.value)}`);
+      if (cleanVal(carEntranceSelect.value)) parts.push(`مدخل سيارة: ${cleanVal(carEntranceSelect.value)}`);
+    } else if (pType === 'عمارة') {
+      if (cleanVal(floorsCountInput.value)) parts.push(`عدد الأدوار: ${cleanVal(floorsCountInput.value)}`);
+      if (cleanVal(apartmentsCountInput.value)) parts.push(`عدد الشقق: ${cleanVal(apartmentsCountInput.value)}`);
+    } else if (['استراحة', 'مزرعة'].includes(pType)) {
+      if (cleanVal(palmsCountInput.value)) parts.push(`عدد النخيل: ${cleanVal(palmsCountInput.value)}`);
+      if (cleanVal(citrusTreesInput.value)) parts.push(`الأشجار الحمضية: ${cleanVal(citrusTreesInput.value)}`);
+      parts.push(`مبنى بالمزرعة: ${hasBuildingCheckbox.checked ? 'يوجد' : 'لا يوجد'}`);
+    }
+
+    const userNotes = cleanVal(notesInput.value);
+    if (userNotes) parts.push(`ملاحظات: ${userNotes}`);
+
+    return parts.length > 0 ? parts.join(' | ') : null;
+  }
+
+  function parseSpecsFromNotes(rawNotes) {
+    const text = cleanVal(rawNotes);
+    const result = {
+      facing: '',
+      street_width: '',
+      property_age: '',
+      rooms_count: '',
+      bathrooms_count: '',
+      majlis: '',
+      dining_room: '',
+      living_room: '',
+      annex: '',
+      car_entrance: '',
+      floors_count: '',
+      apartments_count: '',
+      palms_count: '',
+      citrus_trees: '',
+      has_building: false,
+      notes: ''
+    };
+
+    if (!text) return result;
+    const chunks = text.split(' | ').map(s => s.trim()).filter(Boolean);
+    const freeNotes = [];
+
+    for (const ch of chunks) {
+      if (ch.startsWith('الواجهة:')) result.facing = cleanVal(ch.replace('الواجهة:', ''));
+      else if (ch.startsWith('عرض الشارع:')) result.street_width = cleanVal(ch.replace('عرض الشارع:', '')).replace(/م$/, '');
+      else if (ch.startsWith('عمر العقار:')) result.property_age = cleanVal(ch.replace('عمر العقار:', ''));
+      else if (ch.startsWith('عدد الغرف:')) result.rooms_count = cleanVal(ch.replace('عدد الغرف:', ''));
+      else if (ch.startsWith('دورات المياه:')) result.bathrooms_count = cleanVal(ch.replace('دورات المياه:', ''));
+      else if (ch.startsWith('مجلس رجال:')) result.majlis = cleanVal(ch.replace('مجلس رجال:', ''));
+      else if (ch.startsWith('مقلط:')) result.dining_room = cleanVal(ch.replace('مقلط:', ''));
+      else if (ch.startsWith('صالة:')) result.living_room = cleanVal(ch.replace('صالة:', ''));
+      else if (ch.startsWith('ملحق:')) result.annex = cleanVal(ch.replace('ملحق:', ''));
+      else if (ch.startsWith('مدخل سيارة:')) result.car_entrance = cleanVal(ch.replace('مدخل سيارة:', ''));
+      else if (ch.startsWith('عدد الأدوار:')) result.floors_count = cleanVal(ch.replace('عدد الأدوار:', ''));
+      else if (ch.startsWith('عدد الشقق:')) result.apartments_count = cleanVal(ch.replace('عدد الشقق:', ''));
+      else if (ch.startsWith('عدد النخيل:')) result.palms_count = cleanVal(ch.replace('عدد النخيل:', ''));
+      else if (ch.startsWith('الأشجار الحمضية:')) result.citrus_trees = cleanVal(ch.replace('الأشجار الحمضية:', ''));
+      else if (ch.startsWith('مبنى بالمزرعة:')) result.has_building = cleanVal(ch.replace('مبنى بالمزرعة:', '')) === 'يوجد';
+      else if (ch.startsWith('ملاحظات:')) freeNotes.push(cleanVal(ch.replace('ملاحظات:', '')));
+      else freeNotes.push(ch);
+    }
+
+    result.notes = freeNotes.join(' | ');
+    return result;
+  }
 
   async function initListingLocationSelectors(forceRefresh = false) {
     const locations = await fetchAllSystemLocations(forceRefresh);
@@ -233,12 +650,38 @@
     fillCitySelect(citySelect, regionSelect.value, locations, 'اختر المدينة');
     fillDistrictSelect(districtSelect, regionSelect.value, citySelect.value, locations, 'اختر الحي');
 
+    fillCitySelect(newClientCitySelect, '', locations, 'اختر المدينة');
+
     fillRegionSelect(filterRegion, locations, 'كل المناطق');
     fillCitySelect(filterCity, filterRegion.value, locations, 'كل المدن');
     fillDistrictSelect(filterDistrict, filterRegion.value, filterCity.value, locations, 'كل الأحياء');
   }
 
-  function bindListingLocationEvents() {
+  function bindListingEvents() {
+    ownerPhoneInput.addEventListener('input', () => {
+      ownerPhoneInput.value = sanitizeSaudiDigits(ownerPhoneInput.value);
+    });
+
+    newClientPhoneInput.addEventListener('input', () => {
+      newClientPhoneInput.value = sanitizeSaudiDigits(newClientPhoneInput.value);
+    });
+
+    ownerSelect.addEventListener('change', toggleNewClientPanel);
+
+    newClientCitySelect.addEventListener('change', () => {
+      newClientRegionInput.value = inferRegionFromCity(newClientCitySelect.value);
+    });
+
+    propertyTypeSelect.addEventListener('change', updateDynamicPropertyFields);
+
+    offerTypeSelect.addEventListener('change', () => {
+      syncStatusByOfferType(false);
+    });
+
+    statusSelect.addEventListener('change', () => {
+      statusManuallyChanged = true;
+    });
+
     regionSelect.addEventListener('change', () => {
       fillCitySelect(citySelect, regionSelect.value, systemLocationsCache, 'اختر المدينة');
       fillDistrictSelect(districtSelect, regionSelect.value, citySelect.value, systemLocationsCache, 'اختر الحي');
@@ -261,11 +704,13 @@
 
     filterDistrict.addEventListener('change', renderListingsTable);
     filterOfferType.addEventListener('change', renderListingsTable);
+    filterPropertyType.addEventListener('change', renderListingsTable);
     searchInput.addEventListener('input', renderListingsTable);
   }
 
   function renderListingsTable() {
     const offerVal = filterOfferType.value;
+    const propVal = filterPropertyType.value;
     const regVal = filterRegion.value;
     const citVal = filterCity.value;
     const distVal = filterDistrict.value;
@@ -283,6 +728,7 @@
       const notes = cleanVal(item.notes || item.description);
 
       if (offerVal && offer !== offerVal) return false;
+      if (propVal && propType !== propVal) return false;
       if (regVal && normalizeLocKey(reg) !== normalizeLocKey(regVal)) return false;
       if (citVal && normalizeLocKey(cit) !== normalizeLocKey(citVal)) return false;
       if (distVal && normalizeLocKey(dist) !== normalizeLocKey(distVal)) return false;
@@ -296,7 +742,7 @@
 
     const tbody = document.getElementById('listings-table');
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="11">لا توجد عروض مطابقة للبحث</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="12">لا توجد عروض مطابقة للبحث</td></tr>';
       return;
     }
 
@@ -313,6 +759,7 @@
       const ownerName = cleanVal(item.owner_name);
       const ownerPhone = sanitizeSaudiDigits(item.owner_phone || item.phone);
       const status = cleanVal(item.status) || 'متاح';
+      const notesDisplay = cleanVal(item.notes || item.description) || '—';
 
       const ownerCellHtml = (ownerName || ownerPhone)
         ? `${ownerName ? `<div><strong>${ownerName}</strong></div>` : ''}${ownerPhone ? `<div style="margin-top:4px;">${renderPhoneTriggerButton(ownerPhone, ownerName)}</div>` : ''}`
@@ -330,6 +777,7 @@
           <td>${price}</td>
           <td>${ownerCellHtml}</td>
           <td><span class="badge">${status}</span></td>
+          <td>${notesDisplay}</td>
           <td class="actions-cell">
             <button type="button" class="btn btn-primary" onclick="editListing(${item.id})">تعديل</button>
             <button type="button" class="btn btn-danger" onclick="deleteListing(${item.id})">حذف</button>
@@ -344,22 +792,24 @@
     try {
       await initListingLocationSelectors(false);
 
-      const { data, error } = await db
-        .from('listings')
-        .select('*')
-        .order('id', { ascending: false })
-        .range(0, 2999);
+      const [clientsRes, listingsRes] = await Promise.all([
+        db.from('clients').select('*').order('id', { ascending: false }).range(0, 2999),
+        db.from('listings').select('*').order('id', { ascending: false }).range(0, 2999)
+      ]);
 
-      if (error) {
-        tbody.innerHTML = `<tr><td colspan="11">خطأ في تحميل العروض: ${error.message}</td></tr>`;
-        showToast('خطأ في جلب العقارات والعروض: ' + error.message, true);
+      allClientsList = Array.isArray(clientsRes.data) ? clientsRes.data : [];
+      populateClientsDropdown();
+
+      if (listingsRes.error) {
+        tbody.innerHTML = `<tr><td colspan="12">خطأ في تحميل العروض: ${listingsRes.error.message}</td></tr>`;
+        showToast('خطأ في جلب العقارات والعروض: ' + listingsRes.error.message, true);
         return;
       }
 
-      allListings = Array.isArray(data) ? data : [];
+      allListings = Array.isArray(listingsRes.data) ? listingsRes.data : [];
       renderListingsTable();
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="11">خطأ غير متوقع: ${err.message || err}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="12">خطأ غير متوقع: ${err.message || err}</td></tr>`;
     }
   }
 
@@ -367,10 +817,12 @@
     const item = allListings.find(x => x.id === id);
     if (!item) return;
 
+    statusManuallyChanged = true;
     document.getElementById('edit-listing-id').value = item.id;
-    document.getElementById('title').value = cleanVal(item.title || item.name);
-    document.getElementById('offer_type').value = cleanVal(item.offer_type || item.listing_type) || 'بيع';
-    document.getElementById('property_type').value = cleanVal(item.property_type || item.category) || 'أرض';
+    titleInput.value = cleanVal(item.title || item.name);
+    offerTypeSelect.value = cleanVal(item.offer_type || item.listing_type) || 'بيع';
+    propertyTypeSelect.value = cleanVal(item.property_type || item.category) || 'أرض';
+    updateDynamicPropertyFields();
 
     const reg = cleanVal(item.region);
     const cit = cleanVal(item.city);
@@ -382,12 +834,39 @@
     fillDistrictSelect(districtSelect, reg, cit, systemLocationsCache, 'اختر الحي');
     districtSelect.value = dist;
 
-    document.getElementById('area').value = item.area ?? '';
-    document.getElementById('price').value = item.price ?? '';
-    document.getElementById('owner_name').value = cleanVal(item.owner_name);
+    areaInput.value = item.area ?? '';
+    priceInput.value = item.price ?? '';
+
+    const ownerName = cleanVal(item.owner_name);
+    populateClientsDropdown(ownerName);
+    if (!ownerSelect.value && ownerName) {
+      const opt = document.createElement('option');
+      opt.value = ownerName;
+      opt.textContent = ownerName;
+      ownerSelect.appendChild(opt);
+      ownerSelect.value = ownerName;
+    }
+    newClientPanel.style.display = 'none';
     ownerPhoneInput.value = sanitizeSaudiDigits(item.owner_phone || item.phone);
-    document.getElementById('status').value = cleanVal(item.status) || 'متاح';
-    document.getElementById('notes').value = cleanVal(item.notes || item.description);
+    statusSelect.value = cleanVal(item.status) || 'متاح';
+
+    const specs = parseSpecsFromNotes(item.notes || item.description);
+    facingSelect.value = specs.facing;
+    streetWidthInput.value = specs.street_width;
+    propertyAgeInput.value = specs.property_age;
+    roomsCountInput.value = specs.rooms_count;
+    bathroomsCountInput.value = specs.bathrooms_count;
+    majlisSelect.value = specs.majlis;
+    diningRoomSelect.value = specs.dining_room;
+    livingRoomSelect.value = specs.living_room;
+    annexSelect.value = specs.annex;
+    carEntranceSelect.value = specs.car_entrance;
+    floorsCountInput.value = specs.floors_count;
+    apartmentsCountInput.value = specs.apartments_count;
+    palmsCountInput.value = specs.palms_count;
+    citrusTreesInput.value = specs.citrus_trees;
+    hasBuildingCheckbox.checked = specs.has_building;
+    notesInput.value = specs.notes;
 
     document.getElementById('listing-form-title').textContent = `تعديل العرض العقاري #${item.id}`;
     document.getElementById('listing-save-btn').textContent = 'تحديث العرض';
@@ -399,10 +878,15 @@
   function resetListingForm() {
     document.getElementById('listing-form').reset();
     document.getElementById('edit-listing-id').value = '';
+    statusManuallyChanged = false;
+    newClientPanel.style.display = 'none';
+    newClientRegionInput.value = '';
     document.getElementById('listing-form-title').textContent = 'إضافة عرض عقاري جديد';
     document.getElementById('listing-save-btn').textContent = 'حفظ العرض';
     document.getElementById('listing-cancel-btn').style.display = 'none';
 
+    updateDynamicPropertyFields();
+    syncStatusByOfferType(true);
     fillCitySelect(citySelect, '', systemLocationsCache, 'اختر المدينة');
     fillDistrictSelect(districtSelect, '', '', systemLocationsCache, 'اختر الحي');
   }
@@ -410,26 +894,81 @@
   document.getElementById('listing-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const editId = document.getElementById('edit-listing-id').value;
-    const title = cleanVal(document.getElementById('title').value);
-    const offerType = document.getElementById('offer_type').value;
-    const propertyType = document.getElementById('property_type').value;
+    const offerType = offerTypeSelect.value;
+    const propertyType = propertyTypeSelect.value;
+    const title = cleanVal(titleInput.value);
     const region = cleanVal(regionSelect.value);
     const city = cleanVal(citySelect.value);
     const district = cleanVal(districtSelect.value);
-    const areaVal = document.getElementById('area').value;
-    const priceVal = document.getElementById('price').value;
-    const ownerName = cleanVal(document.getElementById('owner_name').value);
-    const ownerPhone = sanitizeSaudiDigits(ownerPhoneInput.value);
-    const status = document.getElementById('status').value;
-    const notes = cleanVal(document.getElementById('notes').value);
+    const areaVal = areaInput.value;
+    const priceVal = priceInput.value;
+    const status = statusSelect.value || 'متاح';
 
     if (!title || !region || !city) {
       showToast('يرجى إدخال عنوان العرض وتحديد المنطقة والمدينة', true);
       return;
     }
 
-    if (ownerPhone && !/^05\d{8}$/.test(ownerPhone)) {
-      showToast('رقم جوال المالك يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
+    let ownerName = '';
+    let ownerPhone = sanitizeSaudiDigits(ownerPhoneInput.value);
+
+    // إذا اختار "إضافة عميل جديد..." ننشئ العميل أولاً في جدول clients
+    if (ownerSelect.value === '__NEW_CLIENT__') {
+      const ncName = cleanVal(newClientNameInput.value);
+      const ncPhone = sanitizeSaudiDigits(newClientPhoneInput.value) || ownerPhone;
+      const ncCity = cleanVal(newClientCitySelect.value) || city;
+      const ncRegion = cleanVal(newClientRegionInput.value) || inferRegionFromCity(ncCity) || region;
+
+      if (!ncName) {
+        showToast('يرجى إدخال اسم العميل الجديد', true);
+        newClientNameInput.focus();
+        return;
+      }
+      if (!/^05\d{8}$/.test(ncPhone)) {
+        showToast('جوال العميل الجديد يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
+        newClientPhoneInput.focus();
+        return;
+      }
+      if (!ncCity) {
+        showToast('يرجى اختيار مدينة العميل الجديد', true);
+        newClientCitySelect.focus();
+        return;
+      }
+
+      const clientNotes = ncRegion ? `المنطقة: ${ncRegion}` : null;
+      const { data: createdClient, error: clientErr } = await db
+        .from('clients')
+        .insert([{
+          name: ncName,
+          phone: ncPhone,
+          city: ncCity,
+          client_type: 'بائع',
+          notes: clientNotes
+        }])
+        .select()
+        .single();
+
+      if (clientErr) {
+        showToast('تعذر إضافة العميل الجديد: ' + clientErr.message, true);
+        return;
+      }
+
+      ownerName = ncName;
+      ownerPhone = ncPhone;
+      if (createdClient) allClientsList.unshift(createdClient);
+    } else if (ownerSelect.value) {
+      const foundClient = allClientsList.find(c => String(c.id) === String(ownerSelect.value));
+      ownerName = foundClient ? cleanVal(foundClient.name) : cleanVal(ownerSelect.value);
+    }
+
+    if (!ownerName) {
+      showToast('يرجى اختيار المالك / المعلن أو إضافة عميل جديد', true);
+      ownerSelect.focus();
+      return;
+    }
+
+    if (!/^05\d{8}$/.test(ownerPhone)) {
+      showToast('رقم الجوال يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
       ownerPhoneInput.focus();
       return;
     }
@@ -443,10 +982,10 @@
       district: district || null,
       area: areaVal !== '' ? Number(areaVal) : null,
       price: priceVal !== '' ? Number(priceVal) : null,
-      owner_name: ownerName || null,
-      owner_phone: ownerPhone || null,
-      status: status || 'متاح',
-      notes: notes || null
+      owner_name: ownerName,
+      owner_phone: ownerPhone,
+      status,
+      notes: serializeExtraSpecsToNotes()
     };
 
     const { error } = editId
@@ -485,7 +1024,9 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    bindListingLocationEvents();
+    updateDynamicPropertyFields();
+    syncStatusByOfferType(true);
+    bindListingEvents();
     await loadListings();
   });
 </script>
