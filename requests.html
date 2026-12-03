@@ -136,7 +136,7 @@
             <option value="__NEW_CLIENT__">➕ إضافة عميل جديد...</option>
           </select>
         </div>
-        <div class="form-group">
+        <div class="form-group" id="client-phone-group">
           <label>جوال صاحب الطلب * (05xxxxxxxx)</label>
           <input type="tel" id="client_phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx" required>
         </div>
@@ -159,7 +159,6 @@
           </select>
         </div>
 
-        <!-- المساحة من - إلى (حقول رقمية) -->
         <div class="form-group">
           <label>المساحة المطلوبة (م²) — من / إلى</label>
           <div class="range-pair">
@@ -168,7 +167,6 @@
           </div>
         </div>
 
-        <!-- الميزانية من - إلى (حقول رقمية) -->
         <div class="form-group">
           <label>الميزانية (ريال) — من / إلى</label>
           <div class="range-pair">
@@ -192,7 +190,6 @@
         </div>
       </div>
 
-      <!-- نموذج إضافة عميل جديد مضمّن -->
       <div id="new-client-panel" class="sub-panel" style="display:none;">
         <div class="sub-panel-title">إضافة عميل جديد مع هذا الطلب</div>
         <div class="form-grid">
@@ -283,11 +280,13 @@
 <script>
   let allRequests = [];
   let allClientsList = [];
+  let isSavingRequest = false;
 
   const titleInput = document.getElementById('title');
   const requestTypeSelect = document.getElementById('request_type');
   const propertyTypeSelect = document.getElementById('property_type');
   const clientSelect = document.getElementById('client_select');
+  const clientPhoneGroup = document.getElementById('client-phone-group');
   const clientPhoneInput = document.getElementById('client_phone');
   const regionSelect = document.getElementById('region');
   const citySelect = document.getElementById('city');
@@ -299,6 +298,7 @@
   const maxBudgetInput = document.getElementById('max_budget');
   const statusSelect = document.getElementById('status');
   const notesInput = document.getElementById('notes');
+  const saveRequestBtn = document.getElementById('request-save-btn');
 
   const newClientPanel = document.getElementById('new-client-panel');
   const newClientNameInput = document.getElementById('new_client_name');
@@ -321,6 +321,62 @@
     if (!normCit) return '';
     const found = (systemLocationsCache || []).find(x => normalizeLocKey(x.city) === normCit);
     return found ? cleanVal(found.region) : '';
+  }
+
+  async function findOrCreateClientForAction({ name, phone, city, region, defaultClientType }) {
+    const cleanName = toTextOrNull(name);
+    const cleanPhone = toTextOrNull(sanitizeSaudiDigits(phone));
+    const cleanCity = toTextOrNull(city);
+    const cleanRegion = toTextOrNull(region);
+
+    const matchedLocal = allClientsList.find(c => {
+      const cPhone = toTextOrNull(sanitizeSaudiDigits(c.phone));
+      const cName = normalizeLocKey(c.name);
+      const cCity = normalizeLocKey(c.city);
+      if (cleanPhone && cPhone === cleanPhone) return true;
+      if (cleanName && normalizeLocKey(cleanName) === cName && (!cleanCity || cCity === normalizeLocKey(cleanCity))) {
+        return true;
+      }
+      return false;
+    });
+
+    if (matchedLocal) {
+      return { client: matchedLocal, isExisting: true };
+    }
+
+    if (cleanPhone) {
+      const { data: existingByPhone } = await db
+        .from('clients')
+        .select('*')
+        .eq('phone', cleanPhone)
+        .limit(1);
+
+      if (Array.isArray(existingByPhone) && existingByPhone.length > 0) {
+        return { client: existingByPhone[0], isExisting: true };
+      }
+    }
+
+    const clientNotes = cleanRegion ? `المنطقة: ${cleanRegion}` : null;
+    const { data: createdClient, error: clientErr } = await db
+      .from('clients')
+      .insert([{
+        name: cleanName,
+        phone: cleanPhone,
+        city: cleanCity,
+        client_type: defaultClientType,
+        notes: clientNotes
+      }])
+      .select()
+      .single();
+
+    if (clientErr) {
+      throw new Error('تعذر إضافة العميل الجديد: ' + clientErr.message);
+    }
+
+    if (createdClient) {
+      allClientsList.unshift(createdClient);
+    }
+    return { client: createdClient, isExisting: false };
   }
 
   function parseRequestMetaFromNotes(rawNotes) {
@@ -407,29 +463,42 @@
     newClientPanel.style.display = isNew ? 'block' : 'none';
 
     if (isNew) {
+      clientPhoneInput.value = '';
+      clientPhoneInput.disabled = true;
+      clientPhoneInput.required = false;
+      clientPhoneGroup.style.display = 'none';
+
       fillCitySelect(newClientCitySelect, '', systemLocationsCache, 'اختر المدينة');
       if (citySelect.value) {
         newClientCitySelect.value = citySelect.value;
         newClientRegionInput.value = inferRegionFromCity(citySelect.value);
       }
       newClientNameInput.focus();
-    } else if (clientSelect.value) {
-      const found = allClientsList.find(c => toNumberOrNull(c.id) === toNumberOrNull(clientSelect.value));
-      if (found) {
-        const p = sanitizeSaudiDigits(found.phone);
-        if (p) clientPhoneInput.value = p;
-        const cCity = cleanVal(found.city);
-        if (cCity && !citySelect.value) {
-          const reg = inferRegionFromCity(cCity);
-          if (reg && [...regionSelect.options].some(o => o.value === reg)) {
-            regionSelect.value = reg;
-            fillCitySelect(citySelect, reg, systemLocationsCache, 'اختر المدينة');
-          }
-          if ([...citySelect.options].some(o => o.value === cCity)) {
-            citySelect.value = cCity;
-            fillDistrictSelect(districtSelect, regionSelect.value, cCity, systemLocationsCache, 'اختر الحي');
+    } else {
+      clientPhoneGroup.style.display = 'block';
+      clientPhoneInput.disabled = false;
+      clientPhoneInput.required = true;
+
+      if (clientSelect.value) {
+        const found = allClientsList.find(c => toNumberOrNull(c.id) === toNumberOrNull(clientSelect.value));
+        if (found) {
+          const p = sanitizeSaudiDigits(found.phone);
+          clientPhoneInput.value = p || '';
+          const cCity = cleanVal(found.city);
+          if (cCity && !citySelect.value) {
+            const reg = inferRegionFromCity(cCity);
+            if (reg && [...regionSelect.options].some(o => o.value === reg)) {
+              regionSelect.value = reg;
+              fillCitySelect(citySelect, reg, systemLocationsCache, 'اختر المدينة');
+            }
+            if ([...citySelect.options].some(o => o.value === cCity)) {
+              citySelect.value = cCity;
+              fillDistrictSelect(districtSelect, regionSelect.value, cCity, systemLocationsCache, 'اختر الحي');
+            }
           }
         }
+      } else {
+        clientPhoneInput.value = '';
       }
     }
   }
@@ -640,12 +709,15 @@
       clientSelect.value = cName;
     }
     newClientPanel.style.display = 'none';
+    clientPhoneGroup.style.display = 'block';
+    clientPhoneInput.disabled = false;
+    clientPhoneInput.required = true;
     clientPhoneInput.value = sanitizeSaudiDigits(item.client_phone || item.phone);
     statusSelect.value = cleanVal(item.status) || 'جديد';
     notesInput.value = meta.pureNotes;
 
     document.getElementById('request-form-title').textContent = `تعديل الطلب العقاري #${Number(item.id)}`;
-    document.getElementById('request-save-btn').textContent = 'تحديث الطلب';
+    saveRequestBtn.textContent = 'تحديث الطلب';
     document.getElementById('request-cancel-btn').style.display = 'inline-block';
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -656,8 +728,12 @@
     document.getElementById('edit-request-id').value = '';
     newClientPanel.style.display = 'none';
     newClientRegionInput.value = '';
+    clientPhoneGroup.style.display = 'block';
+    clientPhoneInput.disabled = false;
+    clientPhoneInput.required = true;
+    clientPhoneInput.value = '';
     document.getElementById('request-form-title').textContent = 'إضافة طلب عقاري جديد';
-    document.getElementById('request-save-btn').textContent = 'حفظ الطلب';
+    saveRequestBtn.textContent = 'حفظ الطلب';
     document.getElementById('request-cancel-btn').style.display = 'none';
 
     fillCitySelect(citySelect, '', systemLocationsCache, 'اختر المدينة');
@@ -666,161 +742,165 @@
 
   document.getElementById('request-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const editIdNum = toNumberOrNull(document.getElementById('edit-request-id').value);
-    const title = toTextOrNull(titleInput.value);
-    const requestType = toTextOrNull(requestTypeSelect.value);
-    const propertyType = toTextOrNull(propertyTypeSelect.value);
-    const region = toTextOrNull(regionSelect.value);
-    const city = toTextOrNull(citySelect.value);
-    const district = toTextOrNull(districtSelect.value);
+    if (isSavingRequest) return;
+    isSavingRequest = true;
+    saveRequestBtn.disabled = true;
 
-    // تحويل القيم الرقمية إلى Number صريح
-    const minAreaNum = toNumberOrNull(minAreaInput.value);
-    const maxAreaNum = toNumberOrNull(maxAreaInput.value);
-    const minBudgetNum = toNumberOrNull(minBudgetInput.value);
-    const maxBudgetNum = toNumberOrNull(maxBudgetInput.value);
+    try {
+      const editIdNum = toNumberOrNull(document.getElementById('edit-request-id').value);
+      const title = toTextOrNull(titleInput.value);
+      const requestType = toTextOrNull(requestTypeSelect.value);
+      const propertyType = toTextOrNull(propertyTypeSelect.value);
+      const region = toTextOrNull(regionSelect.value);
+      const city = toTextOrNull(citySelect.value);
+      const district = toTextOrNull(districtSelect.value);
 
-    const status = toTextOrNull(statusSelect.value) || 'جديد';
-    const pureNotes = toTextOrNull(notesInput.value);
+      const minAreaNum = toNumberOrNull(minAreaInput.value);
+      const maxAreaNum = toNumberOrNull(maxAreaInput.value);
+      const minBudgetNum = toNumberOrNull(minBudgetInput.value);
+      const maxBudgetNum = toNumberOrNull(maxBudgetInput.value);
 
-    if (!title || !region || !city) {
-      showToast('يرجى إدخال عنوان الطلب وتحديد المنطقة والمدينة', true);
-      return;
-    }
+      const status = toTextOrNull(statusSelect.value) || 'جديد';
+      const pureNotes = toTextOrNull(notesInput.value);
 
-    if (minAreaNum !== null && maxAreaNum !== null && minAreaNum > maxAreaNum) {
-      showToast('المساحة (من) يجب أن تكون أصغر من أو تساوي المساحة (إلى)', true);
-      minAreaInput.focus();
-      return;
-    }
-
-    if (minBudgetNum !== null && maxBudgetNum !== null && minBudgetNum > maxBudgetNum) {
-      showToast('الميزانية (من) يجب أن تكون أصغر من أو تساوي الميزانية (إلى)', true);
-      minBudgetInput.focus();
-      return;
-    }
-
-    let clientName = null;
-    let clientPhone = toTextOrNull(sanitizeSaudiDigits(clientPhoneInput.value));
-
-    if (clientSelect.value === '__NEW_CLIENT__') {
-      const ncName = toTextOrNull(newClientNameInput.value);
-      const ncPhone = toTextOrNull(sanitizeSaudiDigits(newClientPhoneInput.value)) || clientPhone;
-      const ncCity = toTextOrNull(newClientCitySelect.value) || city;
-      const ncRegion = toTextOrNull(newClientRegionInput.value) || toTextOrNull(inferRegionFromCity(ncCity)) || region;
-
-      if (!ncName) {
-        showToast('يرجى إدخال اسم العميل الجديد', true);
-        newClientNameInput.focus();
-        return;
-      }
-      if (!ncPhone || !/^05\d{8}$/.test(ncPhone)) {
-        showToast('جوال العميل الجديد يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
-        newClientPhoneInput.focus();
-        return;
-      }
-      if (!ncCity) {
-        showToast('يرجى اختيار مدينة العميل الجديد', true);
-        newClientCitySelect.focus();
+      if (!title || !region || !city) {
+        showToast('يرجى إدخال عنوان الطلب وتحديد المنطقة والمدينة', true);
         return;
       }
 
-      const clientNotes = ncRegion ? `المنطقة: ${ncRegion}` : null;
-      const { data: createdClient, error: clientErr } = await db
-        .from('clients')
-        .insert([{
+      if (minAreaNum !== null && maxAreaNum !== null && minAreaNum > maxAreaNum) {
+        showToast('المساحة (من) يجب أن تكون أصغر من أو تساوي المساحة (إلى)', true);
+        minAreaInput.focus();
+        return;
+      }
+
+      if (minBudgetNum !== null && maxBudgetNum !== null && minBudgetNum > maxBudgetNum) {
+        showToast('الميزانية (من) يجب أن تكون أصغر من أو تساوي الميزانية (إلى)', true);
+        minBudgetInput.focus();
+        return;
+      }
+
+      let clientName = null;
+      let clientPhone = null;
+
+      if (clientSelect.value === '__NEW_CLIENT__') {
+        const ncName = toTextOrNull(newClientNameInput.value);
+        const ncPhone = toTextOrNull(sanitizeSaudiDigits(newClientPhoneInput.value));
+        const ncCity = toTextOrNull(newClientCitySelect.value) || city;
+        const ncRegion = toTextOrNull(newClientRegionInput.value) || toTextOrNull(inferRegionFromCity(ncCity)) || region;
+
+        if (!ncName) {
+          showToast('يرجى إدخال اسم العميل الجديد', true);
+          newClientNameInput.focus();
+          return;
+        }
+        if (!ncPhone || !/^05\d{8}$/.test(ncPhone)) {
+          showToast('جوال العميل الجديد يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
+          newClientPhoneInput.focus();
+          return;
+        }
+        if (!ncCity) {
+          showToast('يرجى اختيار مدينة العميل الجديد', true);
+          newClientCitySelect.focus();
+          return;
+        }
+
+        const resClient = await findOrCreateClientForAction({
           name: ncName,
           phone: ncPhone,
           city: ncCity,
-          client_type: 'مشتري',
-          notes: clientNotes
-        }])
-        .select()
-        .single();
+          region: ncRegion,
+          defaultClientType: 'مشتري'
+        });
 
-      if (clientErr) {
-        showToast('تعذر إضافة العميل الجديد: ' + clientErr.message, true);
+        clientName = toTextOrNull(resClient.client?.name) || ncName;
+        clientPhone = toTextOrNull(sanitizeSaudiDigits(resClient.client?.phone)) || ncPhone;
+        if (resClient.isExisting) {
+          showToast('العميل مسجل مسبقاً، تم ربط الطلب بحسابه دون تكرار');
+        }
+      } else if (clientSelect.value) {
+        const foundClient = allClientsList.find(c => toNumberOrNull(c.id) === toNumberOrNull(clientSelect.value));
+        clientName = foundClient ? toTextOrNull(foundClient.name) : toTextOrNull(clientSelect.value);
+        clientPhone = toTextOrNull(sanitizeSaudiDigits(clientPhoneInput.value));
+      }
+
+      if (!clientName) {
+        showToast('يرجى اختيار صاحب الطلب أو إضافة عميل جديد', true);
+        clientSelect.focus();
         return;
       }
 
-      clientName = ncName;
-      clientPhone = ncPhone;
-      if (createdClient) allClientsList.unshift(createdClient);
-    } else if (clientSelect.value) {
-      const foundClient = allClientsList.find(c => toNumberOrNull(c.id) === toNumberOrNull(clientSelect.value));
-      clientName = foundClient ? toTextOrNull(foundClient.name) : toTextOrNull(clientSelect.value);
-    }
-
-    if (!clientName) {
-      showToast('يرجى اختيار صاحب الطلب أو إضافة عميل جديد', true);
-      clientSelect.focus();
-      return;
-    }
-
-    if (!clientPhone || !/^05\d{8}$/.test(clientPhone)) {
-      showToast('رقم جوال صاحب الطلب يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
-      clientPhoneInput.focus();
-      return;
-    }
-
-    const payload = {
-      title: title,
-      request_type: requestType,
-      property_type: propertyType,
-      region: region,
-      city: city,
-      district: district,
-      min_area: minAreaNum,
-      max_budget: maxBudgetNum,
-      client_name: clientName,
-      client_phone: clientPhone,
-      status: status,
-      notes: buildRequestNotesWithRanges(pureNotes, maxAreaNum, minBudgetNum)
-    };
-
-    if (editIdNum !== null) {
-      const { error } = await db.from('requests').update(payload).eq('id', editIdNum);
-      if (error) {
-        showToast('خطأ في تحديث الطلب: ' + error.message, true);
-        return;
-      }
-      showToast('تم تحديث الطلب العقاري بنجاح');
-      await syncClientTypeInDB(null, clientPhone, clientName);
-      resetRequestForm();
-      await loadRequests();
-    } else {
-      const { data: insertedRow, error } = await db
-        .from('requests')
-        .insert([payload])
-        .select()
-        .single();
-
-      if (error) {
-        showToast('خطأ في حفظ الطلب: ' + error.message, true);
+      if (!clientPhone || !/^05\d{8}$/.test(clientPhone)) {
+        showToast('رقم جوال صاحب الطلب يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
+        if (clientSelect.value === '__NEW_CLIENT__') newClientPhoneInput.focus();
+        else clientPhoneInput.focus();
         return;
       }
 
-      showToast('تم حفظ الطلب الجديد في أول سطر');
-      await syncClientTypeInDB(null, clientPhone, clientName);
-      resetRequestForm();
+      const payload = {
+        title: title,
+        request_type: requestType,
+        property_type: propertyType,
+        region: region,
+        city: city,
+        district: district,
+        min_area: minAreaNum,
+        max_budget: maxBudgetNum,
+        client_name: clientName,
+        client_phone: clientPhone,
+        status: status,
+        notes: buildRequestNotesWithRanges(pureNotes, maxAreaNum, minBudgetNum)
+      };
 
-      filterRequestType.value = '';
-      filterRegion.value = '';
-      fillCitySelect(filterCity, '', systemLocationsCache, 'كل المدن');
-      filterCity.value = '';
-      fillDistrictSelect(filterDistrict, '', '', systemLocationsCache, 'كل الأحياء');
-      filterDistrict.value = '';
-      searchInput.value = '';
-
-      if (insertedRow) {
-        allRequests = [insertedRow, ...allRequests.filter(x => toNumberOrNull(x.id) !== toNumberOrNull(insertedRow.id))];
-        renderRequestsTable();
-      } else {
+      if (editIdNum !== null) {
+        const { error } = await db.from('requests').update(payload).eq('id', editIdNum);
+        if (error) {
+          showToast('خطأ في تحديث الطلب: ' + error.message, true);
+          return;
+        }
+        showToast('تم تحديث الطلب العقاري بنجاح');
+        await syncClientTypeInDB(null, clientPhone, clientName);
+        resetRequestForm();
         await loadRequests();
-      }
+      } else {
+        const { data: insertedRow, error } = await db
+          .from('requests')
+          .insert([payload])
+          .select()
+          .single();
 
-      const tableEl = document.getElementById('requests-table');
-      if (tableEl) tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (error) {
+          showToast('خطأ في حفظ الطلب: ' + error.message, true);
+          return;
+        }
+
+        showToast('تم حفظ الطلب الجديد في أول سطر');
+        await syncClientTypeInDB(null, clientPhone, clientName);
+        resetRequestForm();
+
+        filterRequestType.value = '';
+        filterRegion.value = '';
+        fillCitySelect(filterCity, '', systemLocationsCache, 'كل المدن');
+        filterCity.value = '';
+        fillDistrictSelect(filterDistrict, '', '', systemLocationsCache, 'كل الأحياء');
+        filterDistrict.value = '';
+        searchInput.value = '';
+
+        if (insertedRow) {
+          allRequests = [insertedRow, ...allRequests.filter(x => toNumberOrNull(x.id) !== toNumberOrNull(insertedRow.id))];
+          renderRequestsTable();
+        } else {
+          await loadRequests();
+        }
+
+        const tableEl = document.getElementById('requests-table');
+        if (tableEl) tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (err) {
+      showToast(err.message || 'حدث خطأ أثناء الحفظ', true);
+    } finally {
+      isSavingRequest = false;
+      saveRequestBtn.disabled = false;
     }
   });
 
