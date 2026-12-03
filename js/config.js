@@ -3,9 +3,25 @@ const SUPABASE_ANON_KEY = 'sb_publishable__oJCOLrbYbP9Sqfc75-ztg_cR3FuE4-';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// --- دوال ضبط الأنواع: الأرقام أرقاماً حقيقية والنصوص نصوصاً صافية ---
+function toNumberOrNull(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const cleaned = String(val).replace(/,/g, '').trim();
+  if (cleaned === '') return null;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
+}
+
+function toTextOrNull(val) {
+  if (val === null || val === undefined) return null;
+  const str = String(val).trim().replace(/\s+/g, ' ');
+  return str.length > 0 ? str : null;
+}
+
 function formatMoney(val) {
-  if (val === null || val === undefined || val === '') return '—';
-  return Number(val).toLocaleString('ar-SA') + ' ريال';
+  const num = toNumberOrNull(val);
+  if (num === null) return '—';
+  return num.toLocaleString('ar-SA') + ' ريال';
 }
 
 function splitDateTime(isoString) {
@@ -20,17 +36,17 @@ function splitDateTime(isoString) {
 function showToast(msg, isError = false) {
   const el = document.getElementById('toast');
   if (!el) return;
-  el.textContent = msg;
+  el.textContent = String(msg);
   el.style.backgroundColor = isError ? '#b91c1c' : '#15803d';
   el.style.display = 'block';
   setTimeout(() => { el.style.display = 'none'; }, 3500);
 }
 
-// --- أدوات مشتركة لجلب المواقع وتعبئة المناطق والمدن والأحياء في كل الصفحات ---
+// --- أدوات مشتركة لجلب المواقع وتعبئة المناطق والمدن والأحياء ---
 let systemLocationsCache = [];
 
 function cleanLocText(val) {
-  return (val || '').trim().replace(/\s+/g, ' ');
+  return (val || '').toString().trim().replace(/\s+/g, ' ');
 }
 
 function normalizeLocKey(str) {
@@ -136,8 +152,9 @@ async function syncClientTypeInDB(clientId, phone, name) {
   const cleanDigits = (v) => (v || '').toString().replace(/\D+/g, '').slice(0, 10);
   const targetPhone = cleanDigits(phone);
   const targetName = normalizeLocKey(name);
+  const targetIdNum = toNumberOrNull(clientId);
 
-  if (!clientId && !targetPhone && !targetName) return;
+  if (targetIdNum === null && !targetPhone && !targetName) return;
 
   const [clientsRes, listingsRes, requestsRes] = await Promise.all([
     db.from('clients').select('*').range(0, 2999),
@@ -150,7 +167,7 @@ async function syncClientTypeInDB(clientId, phone, name) {
   const requests = requestsRes.data || [];
 
   const matchedClients = clients.filter(c => {
-    if (clientId && Number(c.id) === Number(clientId)) return true;
+    if (targetIdNum !== null && toNumberOrNull(c.id) === targetIdNum) return true;
     if (targetPhone && cleanDigits(c.phone) === targetPhone) return true;
     if (targetName && normalizeLocKey(c.name) === targetName) return true;
     return false;
@@ -161,15 +178,16 @@ async function syncClientTypeInDB(clientId, phone, name) {
 
     const cPhone = cleanDigits(c.phone);
     const cName = normalizeLocKey(c.name);
+    const cIdNum = toNumberOrNull(c.id);
 
     const hasOffer = listings.some(l =>
-      (l.client_id && Number(l.client_id) === Number(c.id)) ||
+      (l.client_id !== null && toNumberOrNull(l.client_id) === cIdNum) ||
       (cPhone && cleanDigits(l.owner_phone || l.phone) === cPhone) ||
       (cName && normalizeLocKey(l.owner_name || l.client_name) === cName)
     );
 
     const hasRequest = requests.some(r =>
-      (r.client_id && Number(r.client_id) === Number(c.id)) ||
+      (r.client_id !== null && toNumberOrNull(r.client_id) === cIdNum) ||
       (cPhone && cleanDigits(r.client_phone || r.phone) === cPhone) ||
       (cName && normalizeLocKey(r.client_name || r.name) === cName)
     );
@@ -183,7 +201,7 @@ async function syncClientTypeInDB(clientId, phone, name) {
           : 'جديد';
 
     if (cleanLocText(c.client_type) !== newType) {
-      await db.from('clients').update({ client_type: newType }).eq('id', c.id);
+      await db.from('clients').update({ client_type: String(newType) }).eq('id', cIdNum);
     }
   }
 }
@@ -415,7 +433,6 @@ async function refreshData(btn) {
   }
 }
 
-// حقن زر التحديث تلقائياً في شريط التنقل (Header) لجميع الصفحات
 document.addEventListener('DOMContentLoaded', () => {
   const nav = document.querySelector('header nav');
   if (nav && !document.getElementById('global-refresh-btn')) {
