@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>إدارة المواقع والمدن | مكتب تواصل</title>
+  <title>إدارة المواقع والمدن والأحياء | مكتب تواصل</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     .filter-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 10px;
       margin-bottom: 14px;
     }
@@ -62,7 +62,7 @@
 <body>
 
 <header>
-  <h1>مكتب تواصل — المواقع والمدن</h1>
+  <h1>مكتب تواصل — المواقع والمدن والأحياء</h1>
   <nav>
     <a href="index.html">الرئيسية</a>
     <a href="clients.html">العملاء</a>
@@ -75,7 +75,7 @@
 
 <div class="container">
   <div class="card">
-    <h2>إضافة موقع أو حي (يُرفع لأول سطر وتُعرض أحياء المدينة تلقائياً)</h2>
+    <h2>إضافة منطقة أو مدينة أو حي (يظهر في أول سطر فوراً)</h2>
     <form id="location-form">
       <div class="form-grid">
         <div class="form-group">
@@ -84,18 +84,18 @@
           <datalist id="regions-list"></datalist>
         </div>
         <div class="form-group">
-          <label>المدينة *</label>
-          <input type="text" id="city" list="cities-list" placeholder="مثال: عنيزة أو المذنب" required>
+          <label>المدينة (اختياري لإضافة منطقة فقط)</label>
+          <input type="text" id="city" list="cities-list" placeholder="مثال: عنيزة">
           <datalist id="cities-list"></datalist>
         </div>
         <div class="form-group">
-          <label>الحي الجديد</label>
-          <input type="text" id="district" list="districts-list" placeholder="اكتب اسم الحي الجديد...">
+          <label>الحي (اختياري لإضافة مدينة فقط)</label>
+          <input type="text" id="district" list="districts-list" placeholder="مثال: حي الوفاء">
           <datalist id="districts-list"></datalist>
         </div>
       </div>
 
-      <!-- صندوق عرض الأحياء القديمة المسجلة لنفس المنطقة والمدينة فور كتابتهما -->
+      <!-- عرض الأحياء القديمة المسجلة لنفس المنطقة والمدينة فور كتابتهما -->
       <div id="existing-districts-box" class="existing-districts-box">
         <div id="existing-districts-title" style="font-weight:bold; margin-bottom:6px; font-size:13px;"></div>
         <div id="existing-districts-tags"></div>
@@ -107,9 +107,10 @@
   </div>
 
   <div class="card">
-    <h2>قائمة المدن المسجلة (الأحدث أولاً — بدون تكرار)</h2>
+    <h2>قائمة المواقع المسجلة (الأحدث أولاً)</h2>
 
     <div class="summary-pills">
+      <span class="pill" id="count-total">إجمالي السجلات: 0</span>
       <span class="pill" id="count-regions">عدد المناطق: 0</span>
       <span class="pill" id="count-cities">عدد المدن: 0</span>
     </div>
@@ -117,6 +118,9 @@
     <div class="filter-bar">
       <select id="filter-region">
         <option value="">كل المناطق</option>
+      </select>
+      <select id="filter-city">
+        <option value="">كل المدن</option>
       </select>
       <input type="text" id="search-input" placeholder="ابحث باسم المنطقة أو المدينة أو الحي...">
     </div>
@@ -128,7 +132,7 @@
             <th>#</th>
             <th>المنطقة</th>
             <th>المدينة</th>
-            <th>الحي الأخير</th>
+            <th>الحي</th>
             <th>إجراء</th>
           </tr>
         </thead>
@@ -150,24 +154,61 @@
   const cityInput = document.getElementById('city');
   const districtInput = document.getElementById('district');
   const filterRegion = document.getElementById('filter-region');
+  const filterCity = document.getElementById('filter-city');
   const searchInput = document.getElementById('search-input');
   const existingBox = document.getElementById('existing-districts-box');
+
+  // مرجع المدن والمحافظات بمناطقها الإدارية لمنع الخطأ الجغرافي
+  const CITY_TO_REGION = {
+    'الرياض': 'الرياض', 'الخرج': 'الرياض', 'الدرعية': 'الرياض', 'الدوادمي': 'الرياض',
+    'المجمعة': 'الرياض', 'القويعية': 'الرياض', 'وادي الدواسر': 'الرياض', 'الأفلاج': 'الرياض',
+    'الزلفي': 'الرياض', 'شقراء': 'الرياض', 'حوطة بني تميم': 'الرياض', 'عفيف': 'الرياض',
+    'السليل': 'الرياض', 'ضرما': 'الرياض', 'المزاحمية': 'الرياض', 'رماح': 'الرياض',
+    'ثادق': 'الرياض', 'حريملاء': 'الرياض', 'الحريق': 'الرياض', 'مرات': 'الرياض',
+    'الدلم': 'الرياض', 'الغاط': 'الرياض',
+    'بريدة': 'القصيم', 'عنيزة': 'القصيم', 'الرس': 'القصيم', 'المذنب': 'القصيم',
+    'البكيرية': 'القصيم', 'البدائع': 'القصيم', 'الأسياح': 'القصيم', 'النبهانية': 'القصيم',
+    'عيون الجواء': 'القصيم', 'رياض الخبراء': 'القصيم', 'الشماسية': 'القصيم', 'ضرية': 'القصيم',
+    'مكة المكرمة': 'مكة المكرمة', 'جدة': 'مكة المكرمة', 'الطائف': 'مكة المكرمة', 'رابغ': 'مكة المكرمة',
+    'الليث': 'مكة المكرمة', 'القنفذة': 'مكة المكرمة', 'الجموم': 'مكة المكرمة', 'الكامل': 'مكة المكرمة',
+    'الخرمة': 'مكة المكرمة', 'رنية': 'مكة المكرمة', 'تربة': 'مكة المكرمة',
+    'المدينة المنورة': 'المدينة المنورة', 'ينبع': 'المدينة المنورة', 'العلا': 'المدينة المنورة',
+    'بدر': 'المدينة المنورة', 'الحناكية': 'المدينة المنورة', 'خيبر': 'المدينة المنورة', 'المهد': 'المدينة المنورة',
+    'الدمام': 'الشرقية', 'الخبر': 'الشرقية', 'الظهران': 'الشرقية', 'الأحساء': 'الشرقية',
+    'الجبيل': 'الشرقية', 'حفر الباطن': 'الشرقية', 'القطيف': 'الشرقية', 'الخفجي': 'الشرقية',
+    'رأس تنورة': 'الشرقية', 'بقيق': 'الشرقية', 'النعيرية': 'الشرقية', 'قرية العليا': 'الشرقية',
+    'أبها': 'عسير', 'خميس مشيط': 'عسير', 'بيشة': 'عسير', 'النماص': 'عسير',
+    'محايل عسير': 'عسير', 'سراة عبيدة': 'عسير', 'تثليث': 'عسير', 'رجال ألمع': 'عسير',
+    'أحد رفيدة': 'عسير', 'بلقرن': 'عسير',
+    'تبوك': 'تبوك', 'الوجه': 'تبوك', 'ضبا': 'تبوك', 'تيماء': 'تبوك',
+    'أملج': 'تبوك', 'حقل': 'تبوك', 'نيوم': 'تبوك',
+    'حائل': 'حائل', 'بقعاء': 'حائل', 'الغزالة': 'حائل', 'الشنان': 'حائل',
+    'عرعر': 'الحدود الشمالية', 'رفحاء': 'الحدود الشمالية', 'طريف': 'الحدود الشمالية', 'العويقيلة': 'الحدود الشمالية',
+    'سكاكا': 'الجوف', 'دومة الجندل': 'الجوف', 'القريات': 'الجوف', 'طبرجل': 'الجوف',
+    'نجران': 'نجران', 'شرورة': 'نجران', 'حبونا': 'نجران', 'بدر الجنوب': 'نجران',
+    'الباحة': 'الباحة', 'بلجرشي': 'الباحة', 'المندق': 'الباحة', 'المخواة': 'الباحة', 'العقيق': 'الباحة',
+    'جازان': 'جازان', 'صبيا': 'جازان', 'أبو عريش': 'جازان', 'صامطة': 'جازان',
+    'بيش': 'جازان', 'الدائر': 'جازان', 'فرسان': 'جازان'
+  };
 
   function cleanText(val) {
     return (val || '').trim().replace(/\s+/g, ' ');
   }
 
-  function parseDistricts(districtStr) {
-    if (!districtStr) return [];
-    return [...new Set(
-      districtStr
-        .split(/[،,]/)
-        .map(d => cleanText(d))
-        .filter(Boolean)
-    )];
+  function normalizeGeo(str) {
+    return cleanText(str)
+      .replace(/^منطقة\s+/u, '')
+      .replace(/[أإآ]/gu, 'ا')
+      .replace(/ة/gu, 'ه')
+      .replace(/ى/gu, 'ي');
   }
 
-  // إظهار الأحياء القديمة لنفس المنطقة والمدينة فور كتابتهما
+  // خريطة موحدة لأسماء المدن للتحقق السريع
+  const NORMALIZED_CITY_TO_REGION = Object.fromEntries(
+    Object.entries(CITY_TO_REGION).map(([c, r]) => [normalizeGeo(c), r])
+  );
+
+  // إظهار الأحياء المسجلة مسبقاً لنفس المنطقة والمدينة فور كتابتهما
   function showExistingDistrictsPreview() {
     const reg = cleanText(regionInput.value);
     const cit = cleanText(cityInput.value);
@@ -179,20 +220,17 @@
       return;
     }
 
-    const match = allLocations.find(x =>
-      cleanText(x.region) === reg && cleanText(x.city) === cit
+    const matchingRows = allLocations.filter(x =>
+      normalizeGeo(x.region) === normalizeGeo(reg) &&
+      normalizeGeo(x.city) === normalizeGeo(cit)
     );
 
-    if (!match) {
-      existingBox.style.display = 'block';
-      document.getElementById('existing-districts-title').textContent =
-        `مدينة "${cit}" (${reg}) جديدة — ستُضاف في أول سطر عند الحفظ.`;
-      document.getElementById('existing-districts-tags').innerHTML = '';
-      listEl.innerHTML = '';
-      return;
-    }
+    const oldDistricts = [...new Set(
+      matchingRows
+        .map(x => cleanText(x.district))
+        .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'ar'));
 
-    const oldDistricts = parseDistricts(match.district);
     listEl.innerHTML = oldDistricts.map(d => `<option value="${d}">`).join('');
 
     existingBox.style.display = 'block';
@@ -201,9 +239,13 @@
         `الأحياء المسجلة مسبقاً في ${cit} (${reg}) — (${oldDistricts.length} حي):`;
       document.getElementById('existing-districts-tags').innerHTML =
         oldDistricts.map(d => `<span class="district-tag">${d}</span>`).join(' ');
+    } else if (matchingRows.length > 0) {
+      document.getElementById('existing-districts-title').textContent =
+        `مدينة "${cit}" (${reg}) مسجلة مسبقاً ولا توجد لها أحياء بعد.`;
+      document.getElementById('existing-districts-tags').innerHTML = '';
     } else {
       document.getElementById('existing-districts-title').textContent =
-        `مدينة "${cit}" (${reg}) مسجلة مسبقاً ولا تحتوي على أحياء بعد.`;
+        `مدينة "${cit}" (${reg}) جديدة — ستُضاف في أول سطر عند الحفظ.`;
       document.getElementById('existing-districts-tags').innerHTML = '';
     }
   }
@@ -212,8 +254,12 @@
     const regions = [...new Set(allLocations.map(x => cleanText(x.region)).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b, 'ar'));
 
+    const allCities = [...new Set(allLocations.map(x => cleanText(x.city)).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'ar'));
+
+    document.getElementById('count-total').textContent = `إجمالي السجلات: ${allLocations.length}`;
     document.getElementById('count-regions').textContent = `عدد المناطق: ${regions.length}`;
-    document.getElementById('count-cities').textContent = `عدد المدن: ${allLocations.length}`;
+    document.getElementById('count-cities').textContent = `عدد المدن: ${allCities.length}`;
 
     document.getElementById('regions-list').innerHTML = regions
       .map(r => `<option value="${r}">`).join('');
@@ -224,12 +270,14 @@
     filterRegion.innerHTML = '<option value="">كل المناطق</option>' +
       regions.map(r => `<option value="${r}">${r}</option>`).join('');
     if (regions.includes(prevRegion)) filterRegion.value = prevRegion;
+
+    updateFilterCities();
   }
 
   function updateCityDatalist() {
     const selectedRegion = cleanText(regionInput.value);
     const filtered = selectedRegion
-      ? allLocations.filter(x => cleanText(x.region) === selectedRegion)
+      ? allLocations.filter(x => normalizeGeo(x.region) === normalizeGeo(selectedRegion))
       : allLocations;
 
     const cities = [...new Set(filtered.map(x => cleanText(x.city)).filter(Boolean))]
@@ -239,8 +287,26 @@
       .map(c => `<option value="${c}">`).join('');
   }
 
+  function updateFilterCities() {
+    const selectedRegion = filterRegion.value;
+    const prevCity = filterCity.value;
+
+    const filtered = selectedRegion
+      ? allLocations.filter(x => cleanText(x.region) === selectedRegion)
+      : allLocations;
+
+    const cities = [...new Set(filtered.map(x => cleanText(x.city)).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'ar'));
+
+    filterCity.innerHTML = '<option value="">كل المدن</option>' +
+      cities.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    if (cities.includes(prevCity)) filterCity.value = prevCity;
+  }
+
   function renderTable() {
     const reg = filterRegion.value;
+    const cit = filterCity.value;
     const q = cleanText(searchInput.value).toLowerCase();
 
     const rows = allLocations.filter(item => {
@@ -249,202 +315,96 @@
       const d = cleanText(item.district);
 
       if (reg && r !== reg) return false;
+      if (cit && c !== cit) return false;
       if (q && !`${r} ${c} ${d}`.toLowerCase().includes(q)) return false;
       return true;
     });
 
     const tbody = document.getElementById('locations-table');
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5">لا توجد مدن مطابقة للبحث</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5">لا توجد سجلات مطابقة للبحث</td></tr>';
       return;
     }
 
     tbody.innerHTML = rows.map(loc => {
-      const districts = parseDistricts(loc.district);
-      const lastDistrict = districts.length > 0 ? districts[districts.length - 1] : '';
-      const districtsHtml = lastDistrict
-        ? `<span class="district-tag">${lastDistrict}</span>`
-        : '<span style="color:#94a3b8;">—</span>';
+      const r = cleanText(loc.region);
+      const c = cleanText(loc.city);
+      const d = cleanText(loc.district);
+      const btnLabel = d ? 'حذف الحي' : (c ? 'حذف المدينة' : 'حذف المنطقة');
 
       return `
         <tr>
           <td>${loc.id}</td>
-          <td>${cleanText(loc.region) || '—'}</td>
-          <td><strong>${cleanText(loc.city) || '—'}</strong></td>
-          <td>${districtsHtml}</td>
-          <td><button type="button" class="btn btn-danger" onclick="deleteLocation(${loc.id})">حذف المدينة</button></td>
+          <td>${r || '—'}</td>
+          <td><strong>${c || '—'}</strong></td>
+          <td>${d ? `<span class="district-tag">${d}</span>` : '<span style="color:#94a3b8;">—</span>'}</td>
+          <td><button type="button" class="btn btn-danger" onclick="deleteLocation(${loc.id})">${btnLabel}</button></td>
         </tr>
       `;
     }).join('');
   }
 
   async function loadLocations() {
-    const { data, error } = await db
-      .from('locations')
-      .select('*')
-      .order('id', { ascending: false })
-      .range(0, 2999);
+    const tbody = document.getElementById('locations-table');
+    try {
+      const { data, error } = await db
+        .from('locations')
+        .select('*')
+        .order('id', { ascending: false })
+        .range(0, 4999);
 
-    if (error) {
-      showToast('خطأ في جلب المواقع: ' + error.message, true);
-      return;
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="5">خطأ في التحميل: ${error.message}</td></tr>`;
+        showToast('خطأ في جلب المواقع: ' + error.message, true);
+        return;
+      }
+
+      allLocations = Array.isArray(data) ? data : [];
+      updateSuggestionsAndFilters();
+      showExistingDistrictsPreview();
+      renderTable();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="5">خطأ غير متوقع: ${err.message || err}</td></tr>`;
     }
-
-    allLocations = data || [];
-    updateSuggestionsAndFilters();
-    showExistingDistrictsPreview();
-    renderTable();
   }
 
-document.getElementById('location-form').addEventListener('submit', async (e) => {
+  // قواعد الإضافة الصارمة
+  document.getElementById('location-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const region = cleanText(regionInput.value);
     const city = cleanText(cityInput.value);
     const district = cleanText(districtInput.value);
 
-    if (!region || !city) {
-      showToast('يرجى إدخال المنطقة والمدينة', true);
+    // 1. التسلسل الهرمي الإجباري
+    if (!region) {
+      showToast('يجب إدخال المنطقة أولاً', true);
       return;
     }
-// مرجع سريع لربط المدن/المحافظات بمناطقها الإدارية لمنع الخطأ الجغرافي
-    const CITY_TO_REGION = {
-      'الرياض': 'الرياض',
-      'الخرج': 'الرياض',
-      'الدرعية': 'الرياض',
-      'الدوادمي': 'الرياض',
-      'المجمعة': 'الرياض',
-      'القويعية': 'الرياض',
-      'وادي الدواسر': 'الرياض',
-      'الأفلاج': 'الرياض',
-      'الزلفي': 'الرياض',
-      'شقراء': 'الرياض',
-      'حوطة بني تميم': 'الرياض',
-      'عفيف': 'الرياض',
-      'السليل': 'الرياض',
-      'ضرما': 'الرياض',
-      'المزاحمية': 'الرياض',
-      'رماح': 'الرياض',
-      'ثادق': 'الرياض',
-      'حريملاء': 'الرياض',
-      'الحريق': 'الرياض',
-      'مرات': 'الرياض',
-      'الدلم': 'الرياض',
-      'الغاط': 'الرياض',
-      'بريدة': 'القصيم',
-      'عنيزة': 'القصيم',
-      'الرس': 'القصيم',
-      'المذنب': 'القصيم',
-      'البكيرية': 'القصيم',
-      'البدائع': 'القصيم',
-      'الأسياح': 'القصيم',
-      'النبهانية': 'القصيم',
-      'عيون الجواء': 'القصيم',
-      'رياض الخبراء': 'القصيم',
-      'الشماسية': 'القصيم',
-      'ضرية': 'القصيم',
-      'مكة المكرمة': 'مكة المكرمة',
-      'جدة': 'مكة المكرمة',
-      'الطائف': 'مكة المكرمة',
-      'رابغ': 'مكة المكرمة',
-      'الليث': 'مكة المكرمة',
-      'القنفذة': 'مكة المكرمة',
-      'الجموم': 'مكة المكرمة',
-      'الكامل': 'مكة المكرمة',
-      'الخرمة': 'مكة المكرمة',
-      'رنية': 'مكة المكرمة',
-      'تربة': 'مكة المكرمة',
-      'المدينة المنورة': 'المدينة المنورة',
-      'ينبع': 'المدينة المنورة',
-      'العلا': 'المدينة المنورة',
-      'بدر': 'المدينة المنورة',
-      'الحناكية': 'المدينة المنورة',
-      'خيبر': 'المدينة المنورة',
-      'المهد': 'المدينة المنورة',
-      'الدمام': 'الشرقية',
-      'الخبر': 'الشرقية',
-      'الظهران': 'الشرقية',
-      'الأحساء': 'الشرقية',
-      'الجبيل': 'الشرقية',
-      'حفر الباطن': 'الشرقية',
-      'القطيف': 'الشرقية',
-      'الخفجي': 'الشرقية',
-      'رأس تنورة': 'الشرقية',
-      'بقيق': 'الشرقية',
-      'النعيرية': 'الشرقية',
-      'قرية العليا': 'الشرقية',
-      'أبها': 'عسير',
-      'خميس مشيط': 'عسير',
-      'بيشة': 'عسير',
-      'النماص': 'عسير',
-      'محايل عسير': 'عسير',
-      'سراة عبيدة': 'عسير',
-      'تثليث': 'عسير',
-      'رجال ألمع': 'عسير',
-      'أحد رفيدة': 'عسير',
-      'بلقرن': 'عسير',
-      'تبوك': 'تبوك',
-      'الوجه': 'تبوك',
-      'ضبا': 'تبوك',
-      'تيماء': 'تبوك',
-      'أملج': 'تبوك',
-      'حقل': 'تبوك',
-      'نيوم': 'تبوك',
-      'حائل': 'حائل',
-      'بقعاء': 'حائل',
-      'الغزالة': 'حائل',
-      'الشنان': 'حائل',
-      'عرعر': 'الحدود الشمالية',
-      'رفحاء': 'الحدود الشمالية',
-      'طريف': 'الحدود الشمالية',
-      'العويقيلة': 'الحدود الشمالية',
-      'سكاكا': 'الجوف',
-      'دومة الجندل': 'الجوف',
-      'القريات': 'الجوف',
-      'طبرجل': 'الجوف',
-      'نجران': 'نجران',
-      'شرورة': 'نجران',
-      'حبونا': 'نجران',
-      'بدر الجنوب': 'نجران',
-      'الباحة': 'الباحة',
-      'بلجرشي': 'الباحة',
-      'المندق': 'الباحة',
-      'المخواة': 'الباحة',
-      'العقيق': 'الباحة',
-      'جازان': 'جازان',
-      'صبيا': 'جازان',
-      'أبو عريش': 'جازان',
-      'صامطة': 'جازان',
-      'بيش': 'جازان',
-      'الدائر': 'جازان',
-      'فرسان': 'جازان'
-    };
-
-    const normalizeGeo = (str) => cleanText(str)
-      .replace(/^منطقة\s+/u, '')
-      .replace(/[أإآ]/gu, 'ا')
-      .replace(/ة/gu, 'ه');
-
-    const expectedRegion = CITY_TO_REGION[cleanText(city)];
-    if (expectedRegion && normalizeGeo(region) !== normalizeGeo(expectedRegion)) {
-      showToast(`تنبيه: مدينة "${city}" تابعة لمنطقة "${expectedRegion}" وليست "${region}"`, true);
+    if (district && !city) {
+      showToast('لا يمكن إضافة حي بدون تحديد المدينة التابعة له', true);
       return;
     }
 
-    const existingSameCityOtherRegion = allLocations.find(x =>
-      normalizeGeo(x.city) === normalizeGeo(city) &&
-      normalizeGeo(x.region) !== normalizeGeo(region)
-    );
-    if (existingSameCityOtherRegion) {
-      showToast(`تنبيه: مدينة "${city}" مسجلة مسبقاً تحت منطقة "${cleanText(existingSameCityOtherRegion.region)}"`, true);
-      return;
-    }
-  const normalizeGeo = (str) => cleanText(str)
-      .replace(/^منطقة\s+/u, '')
-      .replace(/[أإآ]/gu, 'ا')
-      .replace(/ة/gu, 'ه')
-      .replace(/ى/gu, 'ي');
+    // 2. منع التضارب الجغرافي للمدينة مع المنطقة
+    if (city) {
+      const expectedRegion = NORMALIZED_CITY_TO_REGION[normalizeGeo(city)];
+      if (expectedRegion && normalizeGeo(region) !== normalizeGeo(expectedRegion)) {
+        showToast(`خطأ جغرافي: مدينة "${city}" تابعة لمنطقة "${expectedRegion}" وليست "${region}"`, true);
+        return;
+      }
 
-    // منع تكرار نفس (المنطقة + المدينة + الحي) الموجود مسبقاً
+      const cityInAnotherRegion = allLocations.find(x =>
+        cleanText(x.city) !== '' &&
+        normalizeGeo(x.city) === normalizeGeo(city) &&
+        normalizeGeo(x.region) !== normalizeGeo(region)
+      );
+      if (cityInAnotherRegion) {
+        showToast(`مدينة "${city}" مسجلة مسبقاً تحت منطقة "${cleanText(cityInAnotherRegion.region)}"`, true);
+        return;
+      }
+    }
+
+    // 3. منع التكرار تماماً على نفس المستوى (منطقة فقط / منطقة+مدينة / منطقة+مدينة+حي)
     const duplicateExact = allLocations.find(x =>
       normalizeGeo(x.region) === normalizeGeo(region) &&
       normalizeGeo(x.city) === normalizeGeo(city) &&
@@ -452,29 +412,65 @@ document.getElementById('location-form').addEventListener('submit', async (e) =>
     );
 
     if (duplicateExact) {
-      showToast(`تنبيه: "${region} — ${city}${district ? ' / ' + district : ''}" مسجل مسبقاً`, true);
+      const desc = [region, city, district].filter(Boolean).join(' — ');
+      showToast(`"${desc}" مسجل مسبقاً ولا يمكن تكراره`, true);
       return;
     }
+
+    // 4. الحفظ في قاعدة البيانات ليظهر في أول سطر
     const { error } = await db.from('locations').insert([{
       region,
-      city,
+      city: city || null,
       district: district || null
     }]);
 
     if (error) {
       showToast('خطأ في الحفظ: ' + error.message, true);
     } else {
-showToast('تم حفظ الحي وظهوره في أول سطر');
+      showToast('تم الحفظ بنجاح وظهوره في أول سطر');
       districtInput.value = '';
       await loadLocations();
     }
   });
+
+  // قواعد الحذف الصارمة
   async function deleteLocation(id) {
     const target = allLocations.find(x => x.id === id);
-    const label = target
-      ? `${cleanText(target.region)} — ${cleanText(target.city)}${cleanText(target.district) ? ' (' + cleanText(target.district) + ')' : ''}`
-      : `السجل #${id}`;
+    if (!target) return;
 
+    const reg = cleanText(target.region);
+    const cit = cleanText(target.city);
+    const dist = cleanText(target.district);
+
+    // 1. منع حذف منطقة لها مدن
+    if (reg && !cit && !dist) {
+      const hasCities = allLocations.some(x =>
+        x.id !== target.id &&
+        normalizeGeo(x.region) === normalizeGeo(reg) &&
+        cleanText(x.city) !== ''
+      );
+      if (hasCities) {
+        showToast(`لا يمكن حذف منطقة "${reg}" لأن لها مدناً مسجلة تابعة لها`, true);
+        return;
+      }
+    }
+
+    // 2. منع حذف مدينة لها أحياء
+    if (reg && cit && !dist) {
+      const hasDistricts = allLocations.some(x =>
+        x.id !== target.id &&
+        normalizeGeo(x.region) === normalizeGeo(reg) &&
+        normalizeGeo(x.city) === normalizeGeo(cit) &&
+        cleanText(x.district) !== ''
+      );
+      if (hasDistricts) {
+        showToast(`لا يمكن حذف مدينة "${cit}" لأن لها أحياء مسجلة تابعة لها`, true);
+        return;
+      }
+    }
+
+    // 3. الحذف الكامل للسجل المسموح به
+    const label = [reg, cit, dist].filter(Boolean).join(' — ') || `السجل #${id}`;
     if (!confirm(`هل تريد حذف هذا السجل بالكامل: ${label}؟`)) {
       return;
     }
@@ -497,10 +493,14 @@ showToast('تم حفظ الحي وظهوره في أول سطر');
     showExistingDistrictsPreview();
   });
   cityInput.addEventListener('input', showExistingDistrictsPreview);
-  filterRegion.addEventListener('change', renderTable);
+  filterRegion.addEventListener('change', () => {
+    updateFilterCities();
+    renderTable();
+  });
+  filterCity.addEventListener('change', renderTable);
   searchInput.addEventListener('input', renderTable);
 
-  loadLocations();
+  document.addEventListener('DOMContentLoaded', loadLocations);
 </script>
 </body>
 </html>
