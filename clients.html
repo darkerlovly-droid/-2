@@ -76,12 +76,12 @@
           <input type="text" id="full_name" placeholder="الاسم الكامل للعميل" required>
         </div>
         <div class="form-group">
-          <label>رقم الجوال الأساسي *</label>
-          <input type="tel" id="phone" placeholder="05xxxxxxxx" required>
+          <label>رقم الجوال الأساسي * (05xxxxxxxx)</label>
+          <input type="tel" id="phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx" required>
         </div>
         <div class="form-group">
-          <label>رقم إضافي / واتساب (اختياري)</label>
-          <input type="tel" id="alt_phone" placeholder="05xxxxxxxx">
+          <label>رقم إضافي / واتساب (05xxxxxxxx)</label>
+          <input type="tel" id="alt_phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx">
         </div>
         <div class="form-group">
           <label>صفة العميل</label>
@@ -179,6 +179,10 @@
 <script src="js/config.js"></script>
 <script>
   let allClients = [];
+  let lastSyncedPhone = '';
+
+  const phoneInput = document.getElementById('phone');
+  const altPhoneInput = document.getElementById('alt_phone');
 
   const regionSelect = document.getElementById('region');
   const citySelect = document.getElementById('city');
@@ -193,15 +197,43 @@
     return (v || '').toString().trim().replace(/\s+/g, ' ');
   }
 
+  // السماح بأرقام فقط بحد أقصى 10 خانات
+  function sanitizeDigits(v) {
+    return (v || '').toString().replace(/\D+/g, '').slice(0, 10);
+  }
+
+  // التحقق الصارم: 10 أرقام تبدأ بـ 05
+  function isValidSaudiMobile(v) {
+    return /^05\d{8}$/.test(v);
+  }
+
+  function bindPhoneSyncAndValidation() {
+    phoneInput.addEventListener('input', () => {
+      const cleaned = sanitizeDigits(phoneInput.value);
+      phoneInput.value = cleaned;
+
+      const currentAlt = sanitizeDigits(altPhoneInput.value);
+      // ينتقل نفس الرقم تلقائياً للواتساب إذا كان فارغاً أو مطابقاً للنسخة السابقة
+      if (!currentAlt || currentAlt === lastSyncedPhone) {
+        altPhoneInput.value = cleaned;
+        lastSyncedPhone = cleaned;
+      }
+    });
+
+    altPhoneInput.addEventListener('input', () => {
+      altPhoneInput.value = sanitizeDigits(altPhoneInput.value);
+      // إذا عدّله المستخدم يدوياً، نحدّث المرجع ليحترم تعديله مع إمكانية التغيير بأي وقت
+      lastSyncedPhone = altPhoneInput.value;
+    });
+  }
+
   async function initClientLocationSelectors(forceRefresh = false) {
     const locations = await fetchAllSystemLocations(forceRefresh);
 
-    // قوائم نموذج الإضافة/التعديل
     fillRegionSelect(regionSelect, locations, 'اختر المنطقة');
     fillCitySelect(citySelect, regionSelect.value, locations, 'اختر المدينة');
     fillDistrictSelect(districtSelect, regionSelect.value, citySelect.value, locations, 'اختر الحي');
 
-    // قوائم شريط الفلترة
     fillRegionSelect(filterRegion, locations, 'كل المناطق');
     fillCitySelect(filterCity, filterRegion.value, locations, 'كل المدن');
   }
@@ -274,7 +306,7 @@
           <td>${c.id}</td>
           <td><strong>${name}</strong></td>
           <td dir="ltr" style="text-align:right;">
-            ${phone}${altPhone ? `<br><small style="color:#64748b;">${altPhone}</small>` : ''}
+            ${phone}${altPhone && altPhone !== phone ? `<br><small style="color:#64748b;">واتساب: ${altPhone}</small>` : ''}
           </td>
           <td><span class="badge">${cType}</span></td>
           <td>${reg}</td>
@@ -318,13 +350,17 @@
     const c = allClients.find(x => x.id === id);
     if (!c) return;
 
+    const p = sanitizeDigits(c.phone || c.mobile);
+    const ap = sanitizeDigits(c.alt_phone || c.phone2) || p;
+
     document.getElementById('edit-client-id').value = c.id;
     document.getElementById('full_name').value = cleanVal(c.full_name || c.name);
-    document.getElementById('phone').value = cleanVal(c.phone || c.mobile);
-    document.getElementById('alt_phone').value = cleanVal(c.alt_phone || c.phone2);
+    phoneInput.value = p;
+    altPhoneInput.value = ap;
+    lastSyncedPhone = p;
+
     document.getElementById('client_type').value = cleanVal(c.client_type || c.type) || 'مشتري';
 
-    // ضبط المنطقة ثم المدينة ثم الحي بالتتابع
     const reg = cleanVal(c.region);
     const cit = cleanVal(c.city);
     const dist = cleanVal(c.district);
@@ -346,6 +382,7 @@
   function resetClientForm() {
     document.getElementById('client-form').reset();
     document.getElementById('edit-client-id').value = '';
+    lastSyncedPhone = '';
     document.getElementById('form-title').textContent = 'إضافة عميل جديد';
     document.getElementById('save-btn').textContent = 'حفظ العميل';
     document.getElementById('cancel-edit-btn').style.display = 'none';
@@ -358,23 +395,34 @@
     e.preventDefault();
     const editId = document.getElementById('edit-client-id').value;
     const fullName = cleanVal(document.getElementById('full_name').value);
-    const phone = cleanVal(document.getElementById('phone').value);
-    const altPhone = cleanVal(document.getElementById('alt_phone').value);
+    const phone = sanitizeDigits(phoneInput.value);
+    const altPhone = sanitizeDigits(altPhoneInput.value) || phone;
     const clientType = document.getElementById('client_type').value;
     const region = cleanVal(regionSelect.value);
     const city = cleanVal(citySelect.value);
     const district = cleanVal(districtSelect.value);
     const notes = cleanVal(document.getElementById('notes').value);
 
-    if (!fullName || !phone) {
-      showToast('يرجى إدخال اسم العميل ورقم الجوال', true);
+    if (!fullName) {
+      showToast('يرجى إدخال اسم العميل', true);
       return;
     }
 
-    const payload = {
+    if (!isValidSaudiMobile(phone)) {
+      showToast('رقم الجوال الأساسي يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
+      phoneInput.focus();
+      return;
+    }
+
+    if (!isValidSaudiMobile(altPhone)) {
+      showToast('رقم الواتساب / الإضافي يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
+      altPhoneInput.focus();
+      return;
+    }
+
+    const basePayload = {
       full_name: fullName,
       phone: phone,
-      alt_phone: altPhone || null,
       client_type: clientType || null,
       region: region || null,
       city: city || null,
@@ -382,31 +430,42 @@
       notes: notes || null
     };
 
-    if (editId) {
-      const { error } = await db
-        .from('clients')
-        .update(payload)
-        .eq('id', Number(editId));
+    const fullPayload = {
+      ...basePayload,
+      alt_phone: altPhone
+    };
 
-      if (error) {
-        showToast('خطأ في تحديث العميل: ' + error.message, true);
-      } else {
-        showToast('تم تحديث بيانات العميل بنجاح');
-        resetClientForm();
-        await loadClients();
+    let error = null;
+
+    if (editId) {
+      const res = await db.from('clients').update(fullPayload).eq('id', Number(editId));
+      error = res.error;
+      // إذا كان عمود alt_phone غير موجود في جدول clients نعيد الحفظ بالحقول الأساسية ونضمن الرقم الإضافي في الملاحظات
+      if (error && /alt_phone|column/i.test(error.message || '')) {
+        const fallbackNotes = altPhone !== phone
+          ? [notes, `واتساب: ${altPhone}`].filter(Boolean).join(' | ')
+          : (notes || null);
+        const retry = await db.from('clients').update({ ...basePayload, notes: fallbackNotes }).eq('id', Number(editId));
+        error = retry.error;
       }
     } else {
-      const { error } = await db
-        .from('clients')
-        .insert([payload]);
-
-      if (error) {
-        showToast('خطأ في حفظ العميل: ' + error.message, true);
-      } else {
-        showToast('تم حفظ العميل الجديد في أول سطر');
-        resetClientForm();
-        await loadClients();
+      const res = await db.from('clients').insert([fullPayload]);
+      error = res.error;
+      if (error && /alt_phone|column/i.test(error.message || '')) {
+        const fallbackNotes = altPhone !== phone
+          ? [notes, `واتساب: ${altPhone}`].filter(Boolean).join(' | ')
+          : (notes || null);
+        const retry = await db.from('clients').insert([{ ...basePayload, notes: fallbackNotes }]);
+        error = retry.error;
       }
+    }
+
+    if (error) {
+      showToast('تعذر حفظ العميل: ' + error.message, true);
+    } else {
+      showToast(editId ? 'تم تحديث بيانات العميل بنجاح' : 'تم حفظ العميل الجديد في أول سطر');
+      resetClientForm();
+      await loadClients();
     }
   });
 
@@ -429,6 +488,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    bindPhoneSyncAndValidation();
     bindLocationEvents();
     await loadClients();
   });
