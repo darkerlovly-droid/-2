@@ -117,15 +117,32 @@ function renderPhoneTriggerButton(phone, name = '') {
 function openContactActionModal(phone, name = '') {
   const cleanPhone = sanitizeSaudiDigits(phone);
   if (!cleanPhone) return;
-  const choice = confirm(
+
+  const intlPhone = cleanPhone.startsWith('05')
+    ? '966' + cleanPhone.slice(1)
+    : cleanPhone;
+
+  const action = prompt(
     `التواصل مع: ${name || cleanPhone}\nالجوال: ${cleanPhone}\n\n` +
-    `موافق = اتصال هاتفي مباشر (tel:${cleanPhone})\n` +
-    `إلغاء = نسخ رقم الجوال`
+    `اكتب (1) للاتصال الهاتفي المباشر\n` +
+    `اكتب (2) لفتح واتساب\n` +
+    `اكتب (3) لنسخ الرقم`,
+    '2'
   );
-  if (choice) {
+
+  if (action === null) return;
+  const choice = String(action).trim();
+
+  if (choice === '1') {
     window.location.href = `tel:${cleanPhone}`;
-  } else if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(cleanPhone).then(() => showToast('تم نسخ رقم الجوال'));
+  } else if (choice === '2') {
+    window.open(`https://wa.me/${intlPhone}`, '_blank', 'noopener,noreferrer');
+  } else if (choice === '3') {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(cleanPhone).then(() => showToast('تم نسخ رقم الجوال'));
+    } else {
+      showToast('رقم الجوال: ' + cleanPhone);
+    }
   }
 }
 
