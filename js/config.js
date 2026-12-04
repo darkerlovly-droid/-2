@@ -1,451 +1,321 @@
 const SUPABASE_URL = 'https://qoglmvqnpinovpckerqq.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable__oJCOLrbYbP9Sqfc75-ztg_cR3FuE4-';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFvZ2xtdnFucGlub3ZwY2tlcnFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIzNTQ1MTgsImV4cCI6MjA4NzkzMDUxOH0.rL45W8mO78b4q9k93mG9-x-3-z9mX9p03_L8N3P-x_c';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// --- دوال ضبط الأنواع: الأرقام أرقاماً حقيقية والنصوص نصوصاً صافية ---
-function toNumberOrNull(val) {
-  if (val === null || val === undefined || val === '') return null;
-  const cleaned = String(val).replace(/,/g, '').trim();
-  if (cleaned === '') return null;
-  const num = Number(cleaned);
-  return Number.isFinite(num) ? num : null;
+// --- أدوات آمنة للتخزين المحلي دون تعطل في وضع الحماية ---
+const memoryStorageFallback = {};
+function safeStorageGet(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch (_) {
+    return Object.prototype.hasOwnProperty.call(memoryStorageFallback, key) ? memoryStorageFallback[key] : null;
+  }
+}
+function safeStorageSet(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (_) {
+    memoryStorageFallback[key] = String(value);
+  }
 }
 
-function toTextOrNull(val) {
-  if (val === null || val === undefined) return null;
-  const str = String(val).trim().replace(/\s+/g, ' ');
-  return str.length > 0 ? str : null;
-}
+// --- تهيئة الوضع الليلي تلقائياً ---
+(function initDarkMode() {
+  const savedTheme = safeStorageGet('theme');
+  if (savedTheme === 'dark') {
+    document.body.classList.add('dark-mode');
+  }
+})();
 
-function formatMoney(val) {
-  const num = toNumberOrNull(val);
-  if (num === null) return '—';
-  return num.toLocaleString('ar-SA') + ' ريال';
-}
-
-function splitDateTime(isoString) {
-  if (!isoString) return { date: '—', time: '—' };
-  const d = new Date(isoString);
-  return {
-    date: d.toLocaleDateString('ar-SA'),
-    time: d.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })
-  };
-}
-
+// --- إشعارات منبثقة (Toast) ---
 function showToast(msg, isError = false) {
-  const el = document.getElementById('toast');
-  if (!el) return;
-  el.textContent = String(msg);
-  el.style.backgroundColor = isError ? '#b91c1c' : '#15803d';
-  el.style.display = 'block';
-  setTimeout(() => { el.style.display = 'none'; }, 3500);
+  const t = document.getElementById('toast');
+  if (!t) {
+    alert(msg);
+    return;
+  }
+  t.textContent = msg;
+  t.style.background = isError ? '#dc2626' : '#16a34a';
+  t.style.display = 'block';
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => {
+    t.style.display = 'none';
+  }, 3600);
 }
 
-// --- أدوات مشتركة لجلب المواقع وتعبئة المناطق والمدن والأحياء ---
+// --- تحويل الأرقام العربية إلى إنجليزية وتنظيف الجوال السعودي (05xxxxxxxx) ---
+function sanitizeSaudiDigits(val) {
+  if (val === null || val === undefined) return '';
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+  let out = String(val).trim();
+  for (let i = 0; i < 10; i++) {
+    out = out.replace(new RegExp(arabicDigits[i], 'g'), String(i));
+    out = out.replace(new RegExp(persianDigits[i], 'g'), String(i));
+  }
+  out = out.replace(/\D/g, '');
+  if (out.startsWith('009665')) out = '05' + out.slice(6);
+  else if (out.startsWith('9665')) out = '05' + out.slice(4);
+  else if (out.startsWith('5') && out.length === 9) out = '0' + out;
+  return out.slice(0, 10);
+}
+
+// --- تحويل آمن للنصوص والأرقام ---
+function toTextOrNull(v) {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim();
+  return s === '' ? null : s;
+}
+
+function cleanLocText(v) {
+  return toTextOrNull(v) || '';
+}
+
+function toNumberOrNull(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+  let s = String(v).trim().replace(/,/g, '');
+  for (let i = 0; i < 10; i++) {
+    s = s.replace(new RegExp(arabicDigits[i], 'g'), String(i));
+    s = s.replace(new RegExp(persianDigits[i], 'g'), String(i));
+  }
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+// --- توحيد مفاتيح المطابقة للمناطق والمدن والأحياء والأسماء ---
+function normalizeLocKey(v) {
+  const s = cleanLocText(v);
+  if (!s) return '';
+  return s
+    .replace(/[إأآا]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[\u064B-\u065F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+// --- تنسيق المبالغ بالريال السعودي ---
+function formatMoney(v) {
+  const n = toNumberOrNull(v);
+  if (n === null) return '—';
+  return `${n.toLocaleString('ar-SA')} ريال`;
+}
+
+// --- زر التواصل / الاتصال الموحّد ---
+function renderPhoneTriggerButton(phone, name = '') {
+  const cleanPhone = sanitizeSaudiDigits(phone);
+  if (!cleanPhone) return '—';
+  const safeName = (name || '').replace(/'/g, "\\'");
+  return `<button type="button" class="btn" style="padding:3px 8px;font-size:12px;" onclick="openContactActionModal('${cleanPhone}', '${safeName}')" dir="ltr">${cleanPhone} 📞</button>`;
+}
+
+function openContactActionModal(phone, name = '') {
+  const cleanPhone = sanitizeSaudiDigits(phone);
+  if (!cleanPhone) return;
+  const choice = confirm(
+    `التواصل مع: ${name || cleanPhone}\nالجوال: ${cleanPhone}\n\n` +
+    `موافق = اتصال هاتفي مباشر (tel:${cleanPhone})\n` +
+    `إلغاء = نسخ رقم الجوال`
+  );
+  if (choice) {
+    window.location.href = `tel:${cleanPhone}`;
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cleanPhone).then(() => showToast('تم نسخ رقم الجوال'));
+  }
+}
+
+// --- مزامنة تصنيف العميل تلقائياً حسب وجود عروض أو طلبات ---
+async function syncClientTypeInDB(clientId, phone, name) {
+  try {
+    const cleanPhone = sanitizeSaudiDigits(phone);
+    const cleanName = normalizeLocKey(name);
+    if (!clientId && !cleanPhone && !cleanName) return;
+
+    const [listingsRes, requestsRes] = await Promise.all([
+      db.from('listings').select('owner_name, owner_phone, phone, notes').range(0, 4999),
+      db.from('requests').select('client_name, client_phone, phone').range(0, 4999)
+    ]);
+
+    const listings = Array.isArray(listingsRes.data) ? listingsRes.data : [];
+    const requests = Array.isArray(requestsRes.data) ? requestsRes.data : [];
+
+    const hasSeller = listings.some(l =>
+      (cleanPhone && (sanitizeSaudiDigits(l.owner_phone) === cleanPhone || sanitizeSaudiDigits(l.phone) === cleanPhone || (l.notes && sanitizeSaudiDigits(l.notes).includes(cleanPhone)))) ||
+      (cleanName && normalizeLocKey(l.owner_name) === cleanName)
+    );
+
+    const hasBuyer = requests.some(r =>
+      (cleanPhone && (sanitizeSaudiDigits(r.client_phone) === cleanPhone || sanitizeSaudiDigits(r.phone) === cleanPhone)) ||
+      (cleanName && normalizeLocKey(r.client_name) === cleanName)
+    );
+
+    let nextType = 'جديد';
+    if (hasSeller && hasBuyer) nextType = 'بائع ومشتري';
+    else if (hasSeller) nextType = 'بائع';
+    else if (hasBuyer) nextType = 'مشتري';
+
+    if (clientId) {
+      await db.from('clients').update({ client_type: nextType }).eq('id', Number(clientId));
+    } else if (cleanPhone) {
+      await db.from('clients').update({ client_type: nextType }).eq('phone', cleanPhone);
+    }
+  } catch (_) {}
+}
+
+// --- ذاكرة المواقع الموحّدة (المناطق، المدن، الأحياء) ---
 let systemLocationsCache = [];
-
-function cleanLocText(val) {
-  return (val || '').toString().trim().replace(/\s+/g, ' ');
-}
-
-function normalizeLocKey(str) {
-  return cleanLocText(str)
-    .replace(/^منطقة\s+/u, '')
-    .replace(/[أإآ]/gu, 'ا')
-    .replace(/ة/gu, 'ه')
-    .replace(/ى/gu, 'ي');
-}
 
 async function fetchAllSystemLocations(forceRefresh = false) {
   if (!forceRefresh && Array.isArray(systemLocationsCache) && systemLocationsCache.length > 0) {
     return systemLocationsCache;
   }
-
-  const pageSize = 1000;
-  let from = 0;
-  let all = [];
-
-  while (true) {
+  try {
     const { data, error } = await db
       .from('locations')
       .select('*')
-      .order('id', { ascending: false })
-      .range(from, from + pageSize - 1);
-
-    if (error) {
-      showToast('خطأ في تحميل المواقع: ' + error.message, true);
-      break;
+      .order('id', { ascending: true })
+      .range(0, 4999);
+    if (!error && Array.isArray(data)) {
+      systemLocationsCache = data;
     }
-
-    if (!data || data.length === 0) break;
-    all = all.concat(data);
-    if (data.length < pageSize) break;
-    from += pageSize;
-  }
-
-  systemLocationsCache = all;
+  } catch (_) {}
   return systemLocationsCache;
 }
 
-function fillRegionSelect(selectEl, locations = systemLocationsCache, defaultLabel = 'اختر المنطقة') {
+function fillRegionSelect(selectEl, locations, placeholderText = 'اختر المنطقة') {
   if (!selectEl) return;
-  const prev = selectEl.value;
-  const regions = [...new Set(
-    locations.map(x => cleanLocText(x.region)).filter(Boolean)
-  )].sort((a, b) => a.localeCompare(b, 'ar'));
-
-  selectEl.innerHTML = `<option value="">${defaultLabel}</option>` +
-    regions.map(r => `<option value="${r}">${r}</option>`).join('');
-
-  if ([...selectEl.options].some(o => o.value === prev)) {
-    selectEl.value = prev;
+  const current = selectEl.value;
+  const map = new Map();
+  for (const row of (locations || [])) {
+    const reg = cleanLocText(row.region);
+    if (reg && !map.has(normalizeLocKey(reg))) {
+      map.set(normalizeLocKey(reg), reg);
+    }
+  }
+  const list = Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'ar'));
+  selectEl.innerHTML = `<option value="">${placeholderText}</option>` +
+    list.map(r => `<option value="${r}">${r}</option>`).join('');
+  if (current && [...selectEl.options].some(o => o.value === current)) {
+    selectEl.value = current;
   }
 }
 
-function fillCitySelect(selectEl, regionValue = '', locations = systemLocationsCache, defaultLabel = 'اختر المدينة') {
+function fillCitySelect(selectEl, regionVal, locations, placeholderText = 'اختر المدينة') {
   if (!selectEl) return;
-  const prev = selectEl.value;
-  const filtered = regionValue
-    ? locations.filter(x => normalizeLocKey(x.region) === normalizeLocKey(regionValue))
-    : locations;
-
-  const cities = [...new Set(
-    filtered.map(x => cleanLocText(x.city)).filter(Boolean)
-  )].sort((a, b) => a.localeCompare(b, 'ar'));
-
-  selectEl.innerHTML = `<option value="">${defaultLabel}</option>` +
-    cities.map(c => `<option value="${c}">${c}</option>`).join('');
-
-  if ([...selectEl.options].some(o => o.value === prev)) {
-    selectEl.value = prev;
-  } else {
-    selectEl.value = '';
+  const current = selectEl.value;
+  const regKey = normalizeLocKey(regionVal);
+  const map = new Map();
+  for (const row of (locations || [])) {
+    const rowReg = cleanLocText(row.region);
+    const city = cleanLocText(row.city);
+    if (!city) continue;
+    if (regKey && normalizeLocKey(rowReg) !== regKey) continue;
+    if (!map.has(normalizeLocKey(city))) {
+      map.set(normalizeLocKey(city), city);
+    }
+  }
+  const list = Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'ar'));
+  selectEl.innerHTML = `<option value="">${placeholderText}</option>` +
+    list.map(c => `<option value="${c}">${c}</option>`).join('');
+  if (current && [...selectEl.options].some(o => o.value === current)) {
+    selectEl.value = current;
   }
 }
 
-function fillDistrictSelect(selectEl, regionValue = '', cityValue = '', locations = systemLocationsCache, defaultLabel = 'اختر الحي') {
+function fillDistrictSelect(selectEl, regionVal, cityVal, locations, placeholderText = 'اختر الحي') {
   if (!selectEl) return;
-  const prev = selectEl.value;
-  const filtered = locations.filter(x => {
-    const matchRegion = !regionValue || normalizeLocKey(x.region) === normalizeLocKey(regionValue);
-    const matchCity = !cityValue || normalizeLocKey(x.city) === normalizeLocKey(cityValue);
-    return matchRegion && matchCity;
-  });
-
-  const districts = [...new Set(
-    filtered.map(x => cleanLocText(x.district)).filter(Boolean)
-  )].sort((a, b) => a.localeCompare(b, 'ar'));
-
-  selectEl.innerHTML = `<option value="">${defaultLabel}</option>` +
-    districts.map(d => `<option value="${d}">${d}</option>`).join('');
-
-  if ([...selectEl.options].some(o => o.value === prev)) {
-    selectEl.value = prev;
-  } else {
-    selectEl.value = '';
+  const current = selectEl.value;
+  const regKey = normalizeLocKey(regionVal);
+  const cityKey = normalizeLocKey(cityVal);
+  const map = new Map();
+  for (const row of (locations || [])) {
+    const rowReg = cleanLocText(row.region);
+    const rowCity = cleanLocText(row.city);
+    const dist = cleanLocText(row.district);
+    if (!dist) continue;
+    if (regKey && normalizeLocKey(rowReg) !== regKey) continue;
+    if (cityKey && normalizeLocKey(rowCity) !== cityKey) continue;
+    if (!map.has(normalizeLocKey(dist))) {
+      map.set(normalizeLocKey(dist), dist);
+    }
+  }
+  const list = Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'ar'));
+  selectEl.innerHTML = `<option value="">${placeholderText}</option>` +
+    list.map(d => `<option value="${d}">${d}</option>`).join('');
+  if (current && [...selectEl.options].some(o => o.value === current)) {
+    selectEl.value = current;
   }
 }
 
-// --- مزامنة تصنيف العميل تلقائياً في جدول clients عند إضافة/حذف عرض أو طلب ---
-async function syncClientTypeInDB(clientId, phone, name) {
-  const cleanDigits = (v) => (v || '').toString().replace(/\D+/g, '').slice(0, 10);
-  const targetPhone = cleanDigits(phone);
-  const targetName = normalizeLocKey(name);
-  const targetIdNum = toNumberOrNull(clientId);
+// --- فحص ارتباط العميل بأي عروض أو طلبات أو صفقات قبل الحذف ---
+async function getClientRelationsSummary(client) {
+  const cId = toNumberOrNull(client?.id);
+  const cPhone = sanitizeSaudiDigits(client?.phone);
+  const cName = normalizeLocKey(client?.name);
 
-  if (targetIdNum === null && !targetPhone && !targetName) return;
-
-  const [clientsRes, listingsRes, requestsRes] = await Promise.all([
-    db.from('clients').select('*').range(0, 2999),
-    db.from('listings').select('*').range(0, 2999),
-    db.from('requests').select('*').range(0, 2999)
+  const [listingsRes, requestsRes, dealsRes] = await Promise.all([
+    db.from('listings').select('id, title, owner_name, owner_phone, phone, notes').range(0, 4999),
+    db.from('requests').select('id, title, client_name, client_phone, phone').range(0, 4999),
+    db.from('deals').select('*').range(0, 4999)
   ]);
 
-  const clients = clientsRes.data || [];
-  const listings = listingsRes.data || [];
-  const requests = requestsRes.data || [];
+  const listings = Array.isArray(listingsRes.data) ? listingsRes.data : [];
+  const requests = Array.isArray(requestsRes.data) ? requestsRes.data : [];
+  const deals = Array.isArray(dealsRes.data) ? dealsRes.data : [];
 
-  const matchedClients = clients.filter(c => {
-    if (targetIdNum !== null && toNumberOrNull(c.id) === targetIdNum) return true;
-    if (targetPhone && cleanDigits(c.phone) === targetPhone) return true;
-    if (targetName && normalizeLocKey(c.name) === targetName) return true;
+  const matchesRecord = (row, nameKeys = [], phoneKeys = [], idKeys = [], includeNotes = false) => {
+    if (cId !== null) {
+      for (const ik of idKeys) {
+        if (toNumberOrNull(row[ik]) === cId) return true;
+      }
+    }
+    if (cPhone) {
+      for (const pk of phoneKeys) {
+        if (sanitizeSaudiDigits(row[pk]) === cPhone) return true;
+      }
+      if (includeNotes && row.notes && sanitizeSaudiDigits(row.notes).includes(cPhone)) {
+        return true;
+      }
+    }
+    if (cName) {
+      for (const nk of nameKeys) {
+        if (normalizeLocKey(row[nk]) === cName) return true;
+      }
+    }
     return false;
-  });
-
-  for (const c of matchedClients) {
-    if (cleanLocText(c.client_type) === 'مكتب عقاري') continue;
-
-    const cPhone = cleanDigits(c.phone);
-    const cName = normalizeLocKey(c.name);
-    const cIdNum = toNumberOrNull(c.id);
-
-    const hasOffer = listings.some(l =>
-      (l.client_id !== null && toNumberOrNull(l.client_id) === cIdNum) ||
-      (cPhone && cleanDigits(l.owner_phone || l.phone) === cPhone) ||
-      (cName && normalizeLocKey(l.owner_name || l.client_name) === cName)
-    );
-
-    const hasRequest = requests.some(r =>
-      (r.client_id !== null && toNumberOrNull(r.client_id) === cIdNum) ||
-      (cPhone && cleanDigits(r.client_phone || r.phone) === cPhone) ||
-      (cName && normalizeLocKey(r.client_name || r.name) === cName)
-    );
-
-    const newType = (hasOffer && hasRequest)
-      ? 'بائع ومشتري'
-      : hasOffer
-        ? 'بائع'
-        : hasRequest
-          ? 'مشتري'
-          : 'جديد';
-
-    if (cleanLocText(c.client_type) !== newType) {
-      await db.from('clients').update({ client_type: String(newType) }).eq('id', cIdNum);
-    }
-  }
-}
-
-// --- نافذة التواصل المشتركة (اتصال أم واتساب) لجميع صفحات النظام ---
-function sanitizeSaudiDigits(v) {
-  return (v || '').toString().replace(/\D+/g, '').slice(0, 10);
-}
-
-function toSaudiWhatsAppUrl(phoneStr) {
-  const digits = sanitizeSaudiDigits(phoneStr);
-  if (!digits) return '#';
-  const intl = digits.startsWith('05') ? '966' + digits.slice(1) : digits;
-  return `https://wa.me/${intl}`;
-}
-
-function ensureGlobalContactModal() {
-  if (!document.getElementById('global-contact-style')) {
-    const style = document.createElement('style');
-    style.id = 'global-contact-style';
-    style.textContent = `
-      .phone-trigger {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 10px;
-        border-radius: 8px;
-        background: #f1f5f9;
-        border: 1px solid #cbd5e1;
-        color: #0f172a;
-        font-weight: bold;
-        font-size: 13px;
-        cursor: pointer;
-        transition: background 0.15s;
-      }
-      .phone-trigger:hover {
-        background: #e0f2fe;
-        border-color: #38bdf8;
-        color: #0369a1;
-      }
-      body.dark-mode .phone-trigger {
-        background: #1e293b;
-        border-color: #475569;
-        color: #f8fafc;
-      }
-      .contact-modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(15, 23, 42, 0.55);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        z-index: 9999;
-        padding: 16px;
-      }
-      .contact-modal-backdrop.open {
-        display: flex;
-      }
-      .contact-modal-box {
-        background: #ffffff;
-        color: #0f172a;
-        width: 100%;
-        max-width: 380px;
-        border-radius: 14px;
-        padding: 20px;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-        text-align: center;
-      }
-      body.dark-mode .contact-modal-box {
-        background: #1e293b;
-        color: #f8fafc;
-        border: 1px solid #334155;
-      }
-      .contact-modal-title {
-        font-size: 17px;
-        font-weight: bold;
-        margin-bottom: 6px;
-      }
-      .contact-modal-sub {
-        font-size: 14px;
-        color: #64748b;
-        margin-bottom: 16px;
-        direction: ltr;
-      }
-      body.dark-mode .contact-modal-sub {
-        color: #94a3b8;
-      }
-      .contact-modal-actions {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-      .btn-call-choice {
-        background: #0284c7;
-        color: #fff;
-        border: none;
-        padding: 11px 14px;
-        border-radius: 10px;
-        font-size: 15px;
-        font-weight: bold;
-        cursor: pointer;
-      }
-      .btn-call-choice:hover { background: #0369a1; }
-      .btn-wa-choice {
-        background: #16a34a;
-        color: #fff;
-        border: none;
-        padding: 11px 14px;
-        border-radius: 10px;
-        font-size: 15px;
-        font-weight: bold;
-        cursor: pointer;
-      }
-      .btn-wa-choice:hover { background: #15803d; }
-      .btn-cancel-choice {
-        background: #e2e8f0;
-        color: #334155;
-        border: none;
-        padding: 9px 14px;
-        border-radius: 10px;
-        font-size: 14px;
-        font-weight: bold;
-        cursor: pointer;
-      }
-      body.dark-mode .btn-cancel-choice {
-        background: #334155;
-        color: #e2e8f0;
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  let modal = document.getElementById('global-contact-modal');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = 'global-contact-modal';
-    modal.className = 'contact-modal-backdrop';
-    modal.innerHTML = `
-      <div class="contact-modal-box">
-        <div class="contact-modal-title" id="global-contact-title">اختر طريقة التواصل</div>
-        <div class="contact-modal-sub" id="global-contact-sub"></div>
-        <div class="contact-modal-actions" id="global-contact-actions"></div>
-      </div>
-    `;
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeGlobalContactModal();
-    });
-    document.body.appendChild(modal);
-  }
-  return modal;
-}
-
-function closeGlobalContactModal() {
-  const modal = document.getElementById('global-contact-modal');
-  if (modal) modal.classList.remove('open');
-}
-
-function openGlobalContactChoice(phoneStr, waStr, personName) {
-  const phone = sanitizeSaudiDigits(phoneStr);
-  const wa = sanitizeSaudiDigits(waStr) || phone;
-  if (!phone) return;
-
-  const modal = ensureGlobalContactModal();
-  const titleEl = document.getElementById('global-contact-title');
-  const subEl = document.getElementById('global-contact-sub');
-  const actionsEl = document.getElementById('global-contact-actions');
-
-  titleEl.textContent = personName ? `التواصل مع: ${personName}` : 'اختر طريقة التواصل';
-  subEl.textContent = wa !== phone ? `جوال: ${phone} | واتساب: ${wa}` : phone;
-  actionsEl.innerHTML = '';
-
-  const callBtn = document.createElement('button');
-  callBtn.type = 'button';
-  callBtn.className = 'btn-call-choice';
-  callBtn.textContent = `📞 اتصال (${phone})`;
-  callBtn.onclick = () => {
-    const label = personName ? `${personName} (${phone})` : phone;
-    if (confirm(`متأكد أنك تريد الاتصال بالرقم ${label}؟`)) {
-      closeGlobalContactModal();
-      window.location.href = `tel:${phone}`;
-    }
   };
-  actionsEl.appendChild(callBtn);
 
-  const waBtn = document.createElement('button');
-  waBtn.type = 'button';
-  waBtn.className = 'btn-wa-choice';
-  waBtn.textContent = `💬 واتساب (${wa})`;
-  waBtn.onclick = () => {
-    closeGlobalContactModal();
-    window.open(toSaudiWhatsAppUrl(wa), '_blank', 'noopener');
+  const linkedListings = listings.filter(l =>
+    matchesRecord(l, ['owner_name'], ['owner_phone', 'phone'], ['client_id', 'owner_id'], true)
+  );
+  const linkedRequests = requests.filter(r =>
+    matchesRecord(r, ['client_name'], ['client_phone', 'phone'], ['client_id'], false)
+  );
+  const linkedDeals = deals.filter(d =>
+    matchesRecord(
+      d,
+      ['buyer_name', 'seller_name', 'client_name'],
+      ['buyer_phone', 'seller_phone', 'client_phone', 'phone'],
+      ['buyer_id', 'seller_id', 'client_id'],
+      false
+    )
+  );
+
+  const total = linkedListings.length + linkedRequests.length + linkedDeals.length;
+  return {
+    hasRelations: total > 0,
+    listingsCount: linkedListings.length,
+    requestsCount: linkedRequests.length,
+    dealsCount: linkedDeals.length,
+    total
   };
-  actionsEl.appendChild(waBtn);
-
-  const cancelBtn = document.createElement('button');
-  cancelBtn.type = 'button';
-  cancelBtn.className = 'btn-cancel-choice';
-  cancelBtn.textContent = 'إلغاء';
-  cancelBtn.onclick = closeGlobalContactModal;
-  actionsEl.appendChild(cancelBtn);
-
-  modal.classList.add('open');
 }
 
-function renderPhoneTriggerButton(phoneStr, personName = '') {
-  const phone = sanitizeSaudiDigits(phoneStr);
-  if (!phone) return '';
-  const safeName = (personName || '').toString().replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-  return `<button type="button" class="phone-trigger" onclick="openGlobalContactChoice('${phone}', '${phone}', '${safeName}')" title="اضغط للاختيار: اتصال أو واتساب">📱 <span dir="ltr">${phone}</span></button>`;
-}
-
-async function refreshData(btn) {
-  const originalText = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = 'جاري التحديث...';
-  try {
-    await fetchAllSystemLocations(true);
-    if (typeof loadClients === 'function') await loadClients();
-    if (typeof loadListings === 'function') await loadListings();
-    if (typeof loadRequests === 'function') await loadRequests();
-    if (typeof loadDeals === 'function') await loadDeals();
-    if (typeof loadLocations === 'function') await loadLocations();
-    if (typeof loadDashboard === 'function') await loadDashboard();
-    if (typeof initPage === 'function' && typeof loadListings !== 'function' && typeof loadRequests !== 'function') await initPage();
-    showToast('تم تحديث البيانات من السحابة');
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = originalText;
-  }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  const nav = document.querySelector('header nav');
-  if (nav && !document.getElementById('global-refresh-btn')) {
-    const btn = document.createElement('button');
-    btn.id = 'global-refresh-btn';
-    btn.type = 'button';
-    btn.className = 'btn btn-accent';
-    btn.style.marginRight = '10px';
-    btn.innerHTML = 'تحديث البيانات 🔄';
-    btn.onclick = () => refreshData(btn);
-    nav.appendChild(btn);
-  }
-});
 // --- نافذة فحص وعرض المكررات في: العملاء، الطلبات، العروض، الصفقات ---
 function ensureDuplicatesModal() {
   if (!document.getElementById('duplicates-modal-style')) {
@@ -604,9 +474,9 @@ function groupDuplicateRecords(rows, keyFn) {
     map.get(k).push(r);
   }
   const groups = [];
-  for (const [key, list] of map.entries()) {
+  for (const [, list] of map.entries()) {
     if (list.length > 1) {
-      groups.push({ key, primary: list[0], duplicates: list.slice(1), all: list });
+      groups.push({ primary: list[0], duplicates: list.slice(1), all: list });
     }
   }
   return groups;
@@ -695,12 +565,10 @@ async function inspectAllSystemDuplicates(btn) {
       return `D:${t}|${p}|${amt}`;
     });
 
-    const protectedClientDupIds = [];
     const deletableClientDupIds = [];
     for (const g of clientGroups) {
       for (const dup of g.duplicates) {
-        if (clientHasActivity(dup)) protectedClientDupIds.push(Number(dup.id));
-        else deletableClientDupIds.push(Number(dup.id));
+        if (!clientHasActivity(dup)) deletableClientDupIds.push(Number(dup.id));
       }
     }
 
@@ -722,7 +590,6 @@ async function inspectAllSystemDuplicates(btn) {
       </div>
     `;
 
-    // 1) قسم العملاء
     html += `<div class="dup-section-title">1. مكررات العملاء (${totalClientDups})</div>`;
     if (clientGroups.length === 0) {
       html += `<div class="dup-group-card">لا توجد مكررات في العملاء.</div>`;
@@ -742,7 +609,6 @@ async function inspectAllSystemDuplicates(btn) {
       }).join('');
     }
 
-    // 2) قسم الطلبات
     html += `<div class="dup-section-title">2. مكررات الطلبات (${totalRequestDups})</div>`;
     if (requestGroups.length === 0) {
       html += `<div class="dup-group-card">لا توجد مكررات في الطلبات.</div>`;
@@ -756,7 +622,6 @@ async function inspectAllSystemDuplicates(btn) {
       }).join('');
     }
 
-    // 3) قسم العروض
     html += `<div class="dup-section-title">3. مكررات العروض (${totalListingDups})</div>`;
     if (listingGroups.length === 0) {
       html += `<div class="dup-group-card">لا توجد مكررات في العروض.</div>`;
@@ -770,7 +635,6 @@ async function inspectAllSystemDuplicates(btn) {
       }).join('');
     }
 
-    // 4) قسم الصفقات
     html += `<div class="dup-section-title">4. مكررات الصفقات (${totalDealDups})</div>`;
     if (dealGroups.length === 0) {
       html += `<div class="dup-group-card">لا توجد مكررات في الصفقات.</div>`;
@@ -800,7 +664,7 @@ async function inspectAllSystemDuplicates(btn) {
       delBtn.className = 'btn btn-danger';
       delBtn.textContent = `حذف المكررات غير المرتبطة (${totalDeletable})`;
       delBtn.onclick = async () => {
-        if (!confirm(`سيتم حذف ${totalDeletable} سجل مكرر غير مرتبط، مع الإبقاء على السجلات الأساسية وحماية العملاء المرتبطين بعروض/طلبات/صفقات. هل تريد المتابعة؟`)) return;
+        if (!confirm(`سيتم حذف ${totalDeletable} سجل مكرر غير مرتبط، مع حماية أي عميل له عروض أو طلبات أو صفقات. هل تريد المتابعة؟`)) return;
         if (deletableClientDupIds.length > 0) await db.from('clients').delete().in('id', deletableClientDupIds);
         if (deletableReqIds.length > 0) await db.from('requests').delete().in('id', deletableReqIds);
         if (deletableLstIds.length > 0) await db.from('listings').delete().in('id', deletableLstIds);
@@ -826,16 +690,102 @@ async function inspectAllSystemDuplicates(btn) {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const nav = document.querySelector('header nav');
-  if (nav && !document.getElementById('global-dedup-btn')) {
-    const dedupBtn = document.createElement('button');
-    dedupBtn.id = 'global-dedup-btn';
-    dedupBtn.type = 'button';
-    dedupBtn.className = 'btn btn-accent';
-    dedupBtn.style.marginRight = '8px';
-    dedupBtn.innerHTML = 'فحص المكررات 🔍';
-    dedupBtn.onclick = () => inspectAllSystemDuplicates(dedupBtn);
-    nav.appendChild(dedupBtn);
+// --- ضبط الهيدر: "مكتب تواصل" فقط + تصغير تحديث البيانات والمكررات + وضع المتطابقات بجانبهما ---
+(function setupHeaderToolbar() {
+  function applyHeaderTweaks() {
+    const h1 = document.querySelector('header h1');
+    if (h1) {
+      h1.textContent = 'مكتب تواصل';
+    }
+
+    const nav = document.querySelector('header nav');
+    if (!nav) return;
+
+    if (!document.getElementById('tawasul-compact-nav-css')) {
+      const style = document.createElement('style');
+      style.id = 'tawasul-compact-nav-css';
+      style.textContent = `
+        header nav {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px;
+        }
+        header nav .tawasul-mini-btn {
+          padding: 3px 8px !important;
+          font-size: 11.5px !important;
+          line-height: 1.25 !important;
+          border-radius: 6px !important;
+          margin: 0 !important;
+          height: auto !important;
+          min-height: 0 !important;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    let refreshBtn = document.getElementById('global-refresh-btn');
+    if (!refreshBtn) {
+      refreshBtn = document.createElement('button');
+      refreshBtn.id = 'global-refresh-btn';
+      refreshBtn.type = 'button';
+      refreshBtn.className = 'btn tawasul-mini-btn';
+      refreshBtn.innerHTML = 'تحديث البيانات 🔄';
+      refreshBtn.onclick = async () => {
+        refreshBtn.disabled = true;
+        try {
+          await fetchAllSystemLocations(true);
+          if (typeof loadDashboard === 'function') await loadDashboard();
+          if (typeof loadClients === 'function') await loadClients();
+          if (typeof loadListings === 'function') await loadListings();
+          if (typeof loadRequests === 'function') await loadRequests();
+          if (typeof loadDeals === 'function') await loadDeals();
+          if (typeof loadLocations === 'function') await loadLocations();
+          showToast('تم تحديث البيانات');
+        } finally {
+          refreshBtn.disabled = false;
+        }
+      };
+      nav.appendChild(refreshBtn);
+    } else {
+      refreshBtn.classList.add('tawasul-mini-btn');
+    }
+
+    let dedupBtn = document.getElementById('global-dedup-btn');
+    if (!dedupBtn) {
+      dedupBtn = document.createElement('button');
+      dedupBtn.id = 'global-dedup-btn';
+      dedupBtn.type = 'button';
+      dedupBtn.className = 'btn btn-accent tawasul-mini-btn';
+      dedupBtn.innerHTML = 'المكررات 🔍';
+      dedupBtn.onclick = () => inspectAllSystemDuplicates(dedupBtn);
+      nav.appendChild(dedupBtn);
+    } else {
+      dedupBtn.innerHTML = 'المكررات 🔍';
+      dedupBtn.classList.add('tawasul-mini-btn');
+    }
+
+    if (!document.getElementById('global-matches-btn')) {
+      const matchesBtn = document.createElement('button');
+      matchesBtn.id = 'global-matches-btn';
+      matchesBtn.type = 'button';
+      matchesBtn.className = 'btn btn-primary tawasul-mini-btn';
+      matchesBtn.innerHTML = 'المتطابقات 🎯';
+      matchesBtn.onclick = () => {
+        const card = document.getElementById('matches-card');
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.location.href = 'index.html#matches-card';
+        }
+      };
+      nav.appendChild(matchesBtn);
+    }
   }
-});
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(applyHeaderTweaks, 50));
+  } else {
+    setTimeout(applyHeaderTweaks, 50);
+  }
+})();
