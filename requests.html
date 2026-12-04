@@ -752,7 +752,8 @@
           showToast(formatSupabaseError(error, 'خطأ في تحديث الطلب'), true);
           return;
         }
-        showToast('تم تحديث الطلب العقاري بنجاح');
+        await syncClientTypeInDB(null, clientPhone, clientName);
+        showToast('تم تحديث الطلب العقاري وتصنيف العميل بنجاح');
         resetRequestForm();
         await loadRequests();
       } else {
@@ -768,7 +769,8 @@
           return;
         }
 
-        showToast('تم حفظ الطلب العقاري الجديد في أول سطر');
+        await syncClientTypeInDB(null, clientPhone, clientName);
+        showToast('تم حفظ الطلب العقاري الجديد وتحديث تصنيف العميل');
         resetRequestForm();
 
         if (insertedRow) {
@@ -802,7 +804,14 @@
       console.error('Supabase requests delete error:', error);
       showToast(formatSupabaseError(error, 'خطأ في حذف الطلب'), true);
     } else {
-      showToast('تم حذف الطلب العقاري');
+      if (target) {
+        await syncClientTypeInDB(
+          target.client_id || null,
+          target.client_phone || target.phone,
+          target.client_name
+        );
+      }
+      showToast('تم حذف الطلب العقاري وتحديث تصنيف العميل');
       await loadRequests();
     }
   }
