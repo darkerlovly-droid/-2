@@ -122,30 +122,56 @@ function openContactActionModal(phone, name = '') {
     ? '966' + cleanPhone.slice(1)
     : cleanPhone;
 
-  const action = prompt(
-    `التواصل مع: ${name || cleanPhone}\nالجوال: ${cleanPhone}\n\n` +
-    `اكتب (1) للاتصال الهاتفي المباشر\n` +
-    `اكتب (2) لفتح واتساب\n` +
-    `اكتب (3) لنسخ الرقم`,
-    '2'
-  );
+  let modal = document.getElementById('contact-choice-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'contact-choice-modal';
+    modal.style.cssText = `
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: flex; align-items: center; justify-content: center; z-index: 10001; padding: 16px;
+    `;
+    modal.innerHTML = `
+      <div id="contact-choice-box" style="
+        background: #fff; color: #0f172a; border-radius: 12px; padding: 18px;
+        width: 100%; max-width: 340px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+      ">
+        <div id="contact-choice-title" style="font-weight: bold; font-size: 15px; margin-bottom: 6px;"></div>
+        <div id="contact-choice-phone" dir="ltr" style="font-size: 14px; margin-bottom: 14px; color: #334155;"></div>
+        <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+          <a id="contact-call-link" class="btn btn-primary" style="text-decoration: none;">اتصال 📞</a>
+          <a id="contact-wa-link" target="_blank" rel="noopener noreferrer" class="btn" style="background: #16a34a; color: #fff; text-decoration: none;">واتساب 💬</a>
+          <button type="button" id="contact-copy-btn" class="btn">نسخ</button>
+          <button type="button" id="contact-close-btn" class="btn btn-danger">إغلاق</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.style.display = 'none';
+    });
+    document.getElementById('contact-close-btn').onclick = () => {
+      modal.style.display = 'none';
+    };
+  }
 
-  if (action === null) return;
-  const choice = String(action).trim();
+  const isDark = document.body.classList.contains('dark-mode');
+  const box = document.getElementById('contact-choice-box');
+  box.style.background = isDark ? '#1e293b' : '#ffffff';
+  box.style.color = isDark ? '#f8fafc' : '#0f172a';
 
-  if (choice === '1') {
-    window.location.href = `tel:${cleanPhone}`;
-  } else if (choice === '2') {
-    window.open(`https://wa.me/${intlPhone}`, '_blank', 'noopener,noreferrer');
-  } else if (choice === '3') {
+  document.getElementById('contact-choice-title').textContent = name || 'التواصل مع العميل';
+  document.getElementById('contact-choice-phone').textContent = cleanPhone;
+  document.getElementById('contact-call-link').href = `tel:${cleanPhone}`;
+  document.getElementById('contact-wa-link').href = `https://wa.me/${intlPhone}`;
+  document.getElementById('contact-copy-btn').onclick = () => {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(cleanPhone).then(() => showToast('تم نسخ رقم الجوال'));
-    } else {
-      showToast('رقم الجوال: ' + cleanPhone);
     }
-  }
-}
+    modal.style.display = 'none';
+  };
 
+  modal.style.display = 'flex';
+}
 // --- مزامنة تصنيف العميل تلقائياً بأمان تام ---
 async function syncClientTypeInDB(clientId, phone, name) {
   try {
