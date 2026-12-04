@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>إدارة العملاء | مكتب تواصل</title>
+  <title>العملاء | مكتب تواصل</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     .filter-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 10px;
       margin-bottom: 14px;
     }
@@ -38,23 +38,11 @@
       font-size: 12px;
       font-weight: bold;
       background: #e0f2fe;
-      color: #0369a1;
-    }
-    .badge-office {
-      background: #fae8ff;
-      color: #86198f;
-    }
-    .badge-both {
-      background: #dcfce7;
-      color: #166534;
-    }
-    .badge-new {
-      background: #f1f5f9;
-      color: #475569;
+      color: #075985;
     }
     body.dark-mode .badge {
-      background: #1e3a8a;
-      color: #dbeafe;
+      background: #0c4a6e;
+      color: #bae6fd;
     }
     .actions-cell {
       display: flex;
@@ -70,123 +58,12 @@
       background: #1e293b !important;
       color: #cbd5e1;
     }
-    .phone-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      color: #0f172a;
-      font-weight: bold;
-      font-size: 14px;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .phone-trigger:hover {
-      background: #e0f2fe;
-      border-color: #38bdf8;
-      color: #0369a1;
-    }
-    body.dark-mode .phone-trigger {
-      background: #1e293b;
-      border-color: #475569;
-      color: #f8fafc;
-    }
-    .contact-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-      padding: 16px;
-    }
-    .contact-modal-backdrop.open {
-      display: flex;
-    }
-    .contact-modal-box {
-      background: #ffffff;
-      color: #0f172a;
-      width: 100%;
-      max-width: 380px;
-      border-radius: 14px;
-      padding: 20px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-      text-align: center;
-    }
-    body.dark-mode .contact-modal-box {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-    }
-    .contact-modal-title {
-      font-size: 17px;
-      font-weight: bold;
-      margin-bottom: 6px;
-    }
-    .contact-modal-sub {
-      font-size: 14px;
-      color: #64748b;
-      margin-bottom: 16px;
-      direction: ltr;
-    }
-    body.dark-mode .contact-modal-sub {
-      color: #94a3b8;
-    }
-    .contact-modal-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .btn-call-choice {
-      background: #0284c7;
-      color: #fff;
-      border: none;
-      padding: 11px 14px;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .btn-call-choice:hover {
-      background: #0369a1;
-    }
-    .btn-wa-choice {
-      background: #16a34a;
-      color: #fff;
-      border: none;
-      padding: 11px 14px;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .btn-wa-choice:hover {
-      background: #15803d;
-    }
-    .btn-cancel-choice {
-      background: #e2e8f0;
-      color: #334155;
-      border: none;
-      padding: 9px 14px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    body.dark-mode .btn-cancel-choice {
-      background: #334155;
-      color: #e2e8f0;
-    }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>مكتب تواصل — إدارة العملاء</h1>
+  <h1>مكتب تواصل</h1>
   <nav>
     <a href="index.html">الرئيسية</a>
     <a href="clients.html" class="active">العملاء</a>
@@ -199,7 +76,7 @@
 
 <div class="container">
   <div class="card">
-    <h2 id="form-title">إضافة عميل جديد</h2>
+    <h2 id="client-form-title">إضافة عميل جديد</h2>
     <form id="client-form">
       <input type="hidden" id="edit-client-id">
       <div class="form-grid">
@@ -208,23 +85,12 @@
           <input type="text" id="name" placeholder="الاسم الكامل للعميل أو المكتب" required>
         </div>
         <div class="form-group">
-          <label>رقم الجوال الأساسي * (05xxxxxxxx)</label>
+          <label>الجوال * (05xxxxxxxx)</label>
           <input type="tel" id="phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx" required>
         </div>
         <div class="form-group">
-          <label>رقم إضافي / واتساب (05xxxxxxxx)</label>
-          <input type="tel" id="alt_phone" inputmode="numeric" maxlength="10" placeholder="05xxxxxxxx">
-        </div>
-        <div class="form-group">
-          <label>تصنيف الحساب</label>
-          <select id="is_office">
-            <option value="no">عميل عادي (يُحدَّد تلقائياً: جديد / بائع / مشتري / بائع ومشتري)</option>
-            <option value="yes">مكتب عقاري</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>البريد الإلكتروني (اختياري)</label>
-          <input type="email" id="email" placeholder="name@example.com">
+          <label>تصنيف العميل (تلقائي)</label>
+          <input type="text" id="client_type" class="readonly-field" value="جديد" readonly>
         </div>
         <div class="form-group">
           <label>المدينة *</label>
@@ -233,18 +99,19 @@
           </select>
         </div>
         <div class="form-group">
-          <label>المنطقة (تُحدَّد تلقائياً)</label>
+          <label>المنطقة (تُحدّد تلقائياً)</label>
           <input type="text" id="region" class="readonly-field" placeholder="تظهر تلقائياً عند اختيار المدينة" readonly>
         </div>
-        <div class="form-group">
+        <div class="form-group" style="grid-column: 1 / -1;">
           <label>ملاحظات</label>
           <input type="text" id="notes" placeholder="ملاحظات إضافية عن العميل...">
         </div>
       </div>
+
       <br>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button type="submit" class="btn btn-primary" id="save-btn">حفظ العميل</button>
-        <button type="button" class="btn" id="cancel-edit-btn" style="display:none;" onclick="resetClientForm()">إلغاء التعديل</button>
+        <button type="submit" class="btn btn-primary" id="client-save-btn">حفظ العميل</button>
+        <button type="button" class="btn" id="client-cancel-btn" style="display:none;" onclick="resetClientForm()">إلغاء التعديل</button>
       </div>
     </form>
   </div>
@@ -259,11 +126,10 @@
     <div class="filter-bar">
       <select id="filter-type">
         <option value="">كل التصنيفات</option>
-        <option value="مكتب عقاري">مكتب عقاري</option>
-        <option value="بائع ومشتري">بائع ومشتري</option>
+        <option value="جديد">جديد</option>
         <option value="بائع">بائع</option>
         <option value="مشتري">مشتري</option>
-        <option value="جديد">جديد</option>
+        <option value="بائع ومشتري">بائع ومشتري</option>
       </select>
       <select id="filter-city">
         <option value="">كل المدن</option>
@@ -281,9 +147,9 @@
             <th>#</th>
             <th>الاسم</th>
             <th>الجوال</th>
-            <th>نوع العميل (تلقائي)</th>
+            <th>تصنيف العميل</th>
             <th>المدينة</th>
-            <th>الحالة</th>
+            <th>المنطقة</th>
             <th>ملاحظات</th>
             <th>إجراءات</th>
           </tr>
@@ -296,32 +162,20 @@
   </div>
 </div>
 
-<div id="contact-modal" class="contact-modal-backdrop" onclick="if(event.target===this) closeContactModal()">
-  <div class="contact-modal-box">
-    <div class="contact-modal-title" id="contact-modal-title">اختر طريقة التواصل</div>
-    <div class="contact-modal-sub" id="contact-modal-sub"></div>
-    <div class="contact-modal-actions" id="contact-modal-actions"></div>
-  </div>
-</div>
-
 <div id="toast"></div>
 
 <script src="js/config.js"></script>
 <script>
   let allClients = [];
-  let allListingsRef = [];
-  let allRequestsRef = [];
-  let lastSyncedPhone = '';
+  let isSavingClient = false;
 
   const nameInput = document.getElementById('name');
   const phoneInput = document.getElementById('phone');
-  const altPhoneInput = document.getElementById('alt_phone');
-  const isOfficeSelect = document.getElementById('is_office');
-  const emailInput = document.getElementById('email');
-  const notesInput = document.getElementById('notes');
-
+  const clientTypeInput = document.getElementById('client_type');
   const citySelect = document.getElementById('city');
   const regionInput = document.getElementById('region');
+  const notesInput = document.getElementById('notes');
+  const saveClientBtn = document.getElementById('client-save-btn');
 
   const filterType = document.getElementById('filter-type');
   const filterCity = document.getElementById('filter-city');
@@ -329,99 +183,7 @@
   const searchInput = document.getElementById('search-input');
 
   function cleanVal(v) {
-    return (v || '').toString().trim().replace(/\s+/g, ' ');
-  }
-
-  function sanitizeDigits(v) {
-    return (v || '').toString().replace(/\D+/g, '').slice(0, 10);
-  }
-
-  function isValidSaudiMobile(v) {
-    return /^05\d{8}$/.test(v);
-  }
-
-  function toWhatsAppUrl(phoneStr) {
-    const digits = sanitizeDigits(phoneStr);
-    if (!digits) return '#';
-    const intl = digits.startsWith('05') ? '966' + digits.slice(1) : digits;
-    return `https://wa.me/${intl}`;
-  }
-
-  function startCallWithConfirm(phoneStr, clientName) {
-    const digits = sanitizeDigits(phoneStr);
-    if (!digits) return;
-    const label = clientName ? `${clientName} (${digits})` : digits;
-    if (confirm(`متأكد أنك تريد الاتصال بالرقم ${label}؟`)) {
-      closeContactModal();
-      window.location.href = `tel:${digits}`;
-    }
-  }
-
-  function openWhatsAppDirect(phoneStr) {
-    const url = toWhatsAppUrl(phoneStr);
-    closeContactModal();
-    window.open(url, '_blank', 'noopener');
-  }
-
-  function openContactChoice(phoneStr, waStr, clientName) {
-    const phone = sanitizeDigits(phoneStr);
-    const wa = sanitizeDigits(waStr) || phone;
-    if (!phone) return;
-
-    const modal = document.getElementById('contact-modal');
-    const titleEl = document.getElementById('contact-modal-title');
-    const subEl = document.getElementById('contact-modal-sub');
-    const actionsEl = document.getElementById('contact-modal-actions');
-
-    titleEl.textContent = clientName ? `التواصل مع: ${clientName}` : 'اختر طريقة التواصل';
-    subEl.textContent = wa !== phone ? `جوال: ${phone} | واتساب: ${wa}` : phone;
-
-    actionsEl.innerHTML = '';
-
-    const callBtn = document.createElement('button');
-    callBtn.type = 'button';
-    callBtn.className = 'btn-call-choice';
-    callBtn.textContent = `📞 اتصال (${phone})`;
-    callBtn.onclick = () => startCallWithConfirm(phone, clientName);
-    actionsEl.appendChild(callBtn);
-
-    const waBtn = document.createElement('button');
-    waBtn.type = 'button';
-    waBtn.className = 'btn-wa-choice';
-    waBtn.textContent = `💬 واتساب (${wa})`;
-    waBtn.onclick = () => openWhatsAppDirect(wa);
-    actionsEl.appendChild(waBtn);
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.type = 'button';
-    cancelBtn.className = 'btn-cancel-choice';
-    cancelBtn.textContent = 'إلغاء';
-    cancelBtn.onclick = closeContactModal;
-    actionsEl.appendChild(cancelBtn);
-
-    modal.classList.add('open');
-  }
-
-  function closeContactModal() {
-    document.getElementById('contact-modal').classList.remove('open');
-  }
-
-  function bindPhoneSyncAndValidation() {
-    phoneInput.addEventListener('input', () => {
-      const cleaned = sanitizeDigits(phoneInput.value);
-      phoneInput.value = cleaned;
-
-      const currentAlt = sanitizeDigits(altPhoneInput.value);
-      if (!currentAlt || currentAlt === lastSyncedPhone) {
-        altPhoneInput.value = cleaned;
-        lastSyncedPhone = cleaned;
-      }
-    });
-
-    altPhoneInput.addEventListener('input', () => {
-      altPhoneInput.value = sanitizeDigits(altPhoneInput.value);
-      lastSyncedPhone = altPhoneInput.value;
-    });
+    return toTextOrNull(v) || '';
   }
 
   function inferRegionFromCity(cityName) {
@@ -431,135 +193,55 @@
     return found ? cleanVal(found.region) : '';
   }
 
-  function parseMetaFromNotes(notesText) {
-    const raw = cleanVal(notesText);
-    const parts = raw ? raw.split(' | ').map(p => p.trim()).filter(Boolean) : [];
-    let metaRegion = '';
-    let metaWhatsapp = '';
-    const pureNotes = [];
-
-    for (const part of parts) {
-      if (part.startsWith('المنطقة:')) {
-        metaRegion = cleanVal(part.replace('المنطقة:', ''));
-      } else if (part.startsWith('واتساب:')) {
-        metaWhatsapp = sanitizeDigits(part.replace('واتساب:', ''));
+  function parseClientNotes(rawNotes) {
+    const text = cleanVal(rawNotes);
+    if (!text) return { region: '', notes: '' };
+    const chunks = text.split(' | ').map(s => s.trim()).filter(Boolean);
+    let region = '';
+    const rest = [];
+    for (const ch of chunks) {
+      if (ch.startsWith('المنطقة:')) {
+        region = cleanVal(ch.replace('المنطقة:', ''));
       } else {
-        pureNotes.push(part);
+        rest.push(ch);
       }
     }
-
-    return {
-      metaRegion,
-      metaWhatsapp,
-      pureNotes: pureNotes.join(' | ')
-    };
+    return { region, notes: rest.join(' | ') };
   }
 
-  function buildNotesWithMeta(pureNotes, region, phone, altPhone) {
+  function buildClientNotes(regionVal, notesVal) {
     const parts = [];
-    if (region) parts.push(`المنطقة: ${region}`);
-    if (altPhone && altPhone !== phone) parts.push(`واتساب: ${altPhone}`);
-    if (pureNotes) parts.push(pureNotes);
-    return parts.length > 0 ? parts.join(' | ') : null;
-  }
-
-  function computeClientType(client, listings, requests) {
-    if (cleanVal(client.client_type) === 'مكتب عقاري') {
-      return 'مكتب عقاري';
-    }
-
-    const cId = client.id;
-    const cPhone = sanitizeDigits(client.phone);
-    const cName = normalizeLocKey(client.name);
-
-    const hasOffer = listings.some(l => {
-      if (l.client_id && Number(l.client_id) === Number(cId)) return true;
-      const lPhone = sanitizeDigits(l.owner_phone || l.phone || l.mobile);
-      if (cPhone && lPhone && cPhone === lPhone) return true;
-      const lName = normalizeLocKey(l.owner_name || l.client_name);
-      if (cName && lName && cName === lName) return true;
-      return false;
-    });
-
-    const hasRequest = requests.some(r => {
-      if (r.client_id && Number(r.client_id) === Number(cId)) return true;
-      const rPhone = sanitizeDigits(r.client_phone || r.phone || r.mobile);
-      if (cPhone && rPhone && cPhone === rPhone) return true;
-      const rName = normalizeLocKey(r.client_name || r.name);
-      if (cName && rName && cName === lName) return true;
-      return false;
-    });
-
-    if (hasOffer && hasRequest) return 'بائع ومشتري';
-    if (hasOffer) return 'بائع';
-    if (hasRequest) return 'مشتري';
-    return 'جديد';
-  }
-
-  function getTypeBadgeClass(typeText) {
-    if (typeText === 'مكتب عقاري') return 'badge badge-office';
-    if (typeText === 'بائع ومشتري') return 'badge badge-both';
-    if (typeText === 'جديد') return 'badge badge-new';
-    return 'badge';
-  }
-
-  function syncRegionByCity(cityValue) {
-    regionInput.value = inferRegionFromCity(cityValue);
+    if (cleanVal(regionVal)) parts.push(`المنطقة: ${cleanVal(regionVal)}`);
+    if (cleanVal(notesVal)) parts.push(cleanVal(notesVal));
+    return parts.length > 0 ? String(parts.join(' | ')) : null;
   }
 
   async function initClientLocationSelectors(forceRefresh = false) {
     const locations = await fetchAllSystemLocations(forceRefresh);
-
     fillCitySelect(citySelect, '', locations, 'اختر المدينة');
-    syncRegionByCity(citySelect.value);
-
+    fillCitySelect(filterCity, '', locations, 'كل المدن');
     fillRegionSelect(filterRegion, locations, 'كل المناطق');
-    fillCitySelect(filterCity, filterRegion.value, locations, 'كل المدن');
-  }
-
-  function bindLocationEvents() {
-    citySelect.addEventListener('change', () => {
-      syncRegionByCity(citySelect.value);
-    });
-
-    filterCity.addEventListener('change', () => {
-      if (filterCity.value && !filterRegion.value) {
-        const inferred = inferRegionFromCity(filterCity.value);
-        if (inferred && [...filterRegion.options].some(o => o.value === inferred)) {
-          filterRegion.value = inferred;
-        }
-      }
-      renderClientsTable();
-    });
-
-    filterRegion.addEventListener('change', () => {
-      fillCitySelect(filterCity, filterRegion.value, systemLocationsCache, 'كل المدن');
-      renderClientsTable();
-    });
-
-    filterType.addEventListener('change', renderClientsTable);
-    searchInput.addEventListener('input', renderClientsTable);
   }
 
   function renderClientsTable() {
     const typeVal = filterType.value;
-    const regVal = filterRegion.value;
     const citVal = filterCity.value;
+    const regVal = filterRegion.value;
     const q = cleanVal(searchInput.value).toLowerCase();
 
-    const filtered = allClients.filter(c => {
-      const cName = cleanVal(c.name);
-      const cPhone = cleanVal(c.phone);
-      const cType = cleanVal(c.computed_type || c.client_type) || 'جديد';
-      const cCity = cleanVal(c.city);
-      const cNotes = cleanVal(c.notes);
-      const meta = parseMetaFromNotes(cNotes);
-      const effectiveRegion = meta.metaRegion || inferRegionFromCity(cCity);
+    const filtered = allClients.filter(item => {
+      const parsed = parseClientNotes(item.notes);
+      const cName = cleanVal(item.name);
+      const cPhone = sanitizeSaudiDigits(item.phone);
+      const cType = cleanVal(item.client_type) || 'جديد';
+      const cCity = cleanVal(item.city);
+      const cRegion = cleanVal(item.region || parsed.region || inferRegionFromCity(cCity));
+      const cNotes = parsed.notes;
 
       if (typeVal && cType !== typeVal) return false;
       if (citVal && normalizeLocKey(cCity) !== normalizeLocKey(citVal)) return false;
-      if (regVal && normalizeLocKey(effectiveRegion) !== normalizeLocKey(regVal)) return false;
-      if (q && !`${cName} ${cPhone} ${cType} ${cCity} ${effectiveRegion} ${cNotes}`.toLowerCase().includes(q)) {
+      if (regVal && normalizeLocKey(cRegion) !== normalizeLocKey(regVal)) return false;
+      if (q && !`${cName} ${cPhone} ${cType} ${cCity} ${cRegion} ${cNotes}`.toLowerCase().includes(q)) {
         return false;
       }
       return true;
@@ -569,37 +251,32 @@
 
     const tbody = document.getElementById('clients-table');
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8">لا يوجد عملاء مطابقون للبحث</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8">لا توجد سجلات عملاء مطابقة</td></tr>';
       return;
     }
 
-    tbody.innerHTML = filtered.map(c => {
-      const cName = cleanVal(c.name) || '—';
-      const safeNameAttr = cName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      const cPhone = sanitizeDigits(c.phone);
-      const meta = parseMetaFromNotes(c.notes);
-      const waPhone = meta.metaWhatsapp || cPhone;
-      const cType = cleanVal(c.computed_type || c.client_type) || 'جديد';
-      const cCity = cleanVal(c.city) || '—';
-      const cStatus = cleanVal(c.client_status || c.status) || 'جديد';
-      const displayNotes = meta.pureNotes || (meta.metaRegion ? `المنطقة: ${meta.metaRegion}` : '—');
-
-      const phoneBtnHtml = cPhone
-        ? `<button type="button" class="phone-trigger" onclick="openContactChoice('${cPhone}', '${waPhone}', '${safeNameAttr}')" title="اضغط للاختيار: اتصال أو واتساب">📱 <span dir="ltr">${cPhone}</span></button>`
-        : '—';
+    tbody.innerHTML = filtered.map(item => {
+      const parsed = parseClientNotes(item.notes);
+      const idNum = Number(item.id);
+      const cName = cleanVal(item.name) || '—';
+      const cPhone = sanitizeSaudiDigits(item.phone);
+      const cType = cleanVal(item.client_type) || 'جديد';
+      const cCity = cleanVal(item.city) || '—';
+      const cRegion = cleanVal(item.region || parsed.region || inferRegionFromCity(cCity)) || '—';
+      const cNotes = parsed.notes || '—';
 
       return `
         <tr>
-          <td>${c.id}</td>
+          <td>${idNum}</td>
           <td><strong>${cName}</strong></td>
-          <td>${phoneBtnHtml}</td>
-          <td><span class="${getTypeBadgeClass(cType)}">${cType}</span></td>
+          <td>${cPhone ? renderPhoneTriggerButton(cPhone, cName) : '—'}</td>
+          <td><span class="badge">${cType}</span></td>
           <td>${cCity}</td>
-          <td>${cStatus}</td>
-          <td>${displayNotes}</td>
+          <td>${cRegion}</td>
+          <td>${cNotes}</td>
           <td class="actions-cell">
-            <button type="button" class="btn btn-primary" onclick="editClient(${c.id})">تعديل</button>
-            <button type="button" class="btn btn-danger" onclick="deleteClient(${c.id})">حذف</button>
+            <button type="button" class="btn btn-primary" onclick="editClient(${idNum})">تعديل</button>
+            <button type="button" class="btn btn-danger" onclick="deleteClient(${idNum})">حذف</button>
           </td>
         </tr>
       `;
@@ -610,70 +287,49 @@
     const tbody = document.getElementById('clients-table');
     try {
       await initClientLocationSelectors(false);
+      const { data, error } = await db
+        .from('clients')
+        .select('*')
+        .order('id', { ascending: false })
+        .range(0, 2999);
 
-      const [clientsRes, listingsRes, requestsRes] = await Promise.all([
-        db.from('clients').select('*').order('id', { ascending: false }).range(0, 2999),
-        db.from('listings').select('*').range(0, 2999),
-        db.from('requests').select('*').range(0, 2999)
-      ]);
-
-      if (clientsRes.error) {
-        tbody.innerHTML = `<tr><td colspan="8">خطأ في تحميل العملاء: ${clientsRes.error.message}</td></tr>`;
-        showToast('خطأ في جلب العملاء: ' + clientsRes.error.message, true);
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="8">خطأ في تحميل العملاء: ${error.message}</td></tr>`;
+        showToast('خطأ في جلب العملاء: ' + error.message, true);
         return;
       }
 
-      allListingsRef = Array.isArray(listingsRes.data) ? listingsRes.data : [];
-      allRequestsRef = Array.isArray(requestsRes.data) ? requestsRes.data : [];
-
-      const rawClients = Array.isArray(clientsRes.data) ? clientsRes.data : [];
-      const toSyncUpdates = [];
-
-      allClients = rawClients.map(c => {
-        const computed = computeClientType(c, allListingsRef, allRequestsRef);
-        if (cleanVal(c.client_type) !== computed) {
-          toSyncUpdates.push({ id: c.id, client_type: computed });
-        }
-        return { ...c, client_type: computed, computed_type: computed };
-      });
-
+      allClients = Array.isArray(data) ? data : [];
       renderClientsTable();
-
-      for (const item of toSyncUpdates) {
-        db.from('clients').update({ client_type: item.client_type }).eq('id', item.id);
-      }
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="8">خطأ غير متوقع: ${err.message || err}</td></tr>`;
     }
   }
 
   function editClient(id) {
-    const c = allClients.find(x => x.id === id);
-    if (!c) return;
+    const item = allClients.find(x => toNumberOrNull(x.id) === toNumberOrNull(id));
+    if (!item) return;
 
-    const p = sanitizeDigits(c.phone);
-    const meta = parseMetaFromNotes(c.notes);
-    const ap = meta.metaWhatsapp || p;
+    const parsed = parseClientNotes(item.notes);
+    document.getElementById('edit-client-id').value = Number(item.id);
+    nameInput.value = cleanVal(item.name);
+    phoneInput.value = sanitizeSaudiDigits(item.phone);
+    clientTypeInput.value = cleanVal(item.client_type) || 'جديد';
 
-    document.getElementById('edit-client-id').value = c.id;
-    nameInput.value = cleanVal(c.name);
-    phoneInput.value = p;
-    altPhoneInput.value = ap;
-    lastSyncedPhone = p;
-    emailInput.value = cleanVal(c.email);
-    isOfficeSelect.value = cleanVal(c.client_type) === 'مكتب عقاري' ? 'yes' : 'no';
+    const cCity = cleanVal(item.city);
+    if (cCity && ![...citySelect.options].some(o => o.value === cCity)) {
+      const opt = document.createElement('option');
+      opt.value = cCity;
+      opt.textContent = cCity;
+      citySelect.appendChild(opt);
+    }
+    citySelect.value = cCity;
+    regionInput.value = cleanVal(item.region || parsed.region || inferRegionFromCity(cCity));
+    notesInput.value = parsed.notes;
 
-    const cit = cleanVal(c.city);
-    const reg = meta.metaRegion || inferRegionFromCity(cit);
-
-    fillCitySelect(citySelect, '', systemLocationsCache, 'اختر المدينة');
-    citySelect.value = cit;
-    regionInput.value = reg;
-
-    notesInput.value = meta.pureNotes;
-    document.getElementById('form-title').textContent = `تعديل بيانات العميل #${c.id}`;
-    document.getElementById('save-btn').textContent = 'تحديث بيانات العميل';
-    document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+    document.getElementById('client-form-title').textContent = `تعديل بيانات العميل #${Number(item.id)}`;
+    saveClientBtn.textContent = 'تحديث العميل';
+    document.getElementById('client-cancel-btn').style.display = 'inline-block';
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -681,124 +337,119 @@
   function resetClientForm() {
     document.getElementById('client-form').reset();
     document.getElementById('edit-client-id').value = '';
-    lastSyncedPhone = '';
-    isOfficeSelect.value = 'no';
+    clientTypeInput.value = 'جديد';
     regionInput.value = '';
-    document.getElementById('form-title').textContent = 'إضافة عميل جديد';
-    document.getElementById('save-btn').textContent = 'حفظ العميل';
-    document.getElementById('cancel-edit-btn').style.display = 'none';
-
-    fillCitySelect(citySelect, '', systemLocationsCache, 'اختر المدينة');
+    document.getElementById('client-form-title').textContent = 'إضافة عميل جديد';
+    saveClientBtn.textContent = 'حفظ العميل';
+    document.getElementById('client-cancel-btn').style.display = 'none';
   }
 
   document.getElementById('client-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const editId = document.getElementById('edit-client-id').value;
-    const clientName = cleanVal(nameInput.value);
-    const phone = sanitizeDigits(phoneInput.value);
-    const altPhone = sanitizeDigits(altPhoneInput.value) || phone;
-    const email = cleanVal(emailInput.value);
-    const isOffice = isOfficeSelect.value === 'yes';
-    const city = cleanVal(citySelect.value);
-    const region = cleanVal(regionInput.value) || inferRegionFromCity(city);
-    const pureNotes = cleanVal(notesInput.value);
+    if (isSavingClient) return;
+    isSavingClient = true;
+    saveClientBtn.disabled = true;
 
-    if (!clientName) {
-      showToast('يرجى إدخال اسم العميل', true);
-      nameInput.focus();
-      return;
-    }
+    try {
+      const editIdNum = toNumberOrNull(document.getElementById('edit-client-id').value);
+      const cName = toTextOrNull(nameInput.value);
+      const cPhone = toTextOrNull(sanitizeSaudiDigits(phoneInput.value));
+      const cCity = toTextOrNull(citySelect.value);
+      const cRegion = toTextOrNull(regionInput.value) || toTextOrNull(inferRegionFromCity(cCity));
+      const cType = toTextOrNull(clientTypeInput.value) || 'جديد';
+      const cNotes = buildClientNotes(cRegion, notesInput.value);
 
-    if (!isValidSaudiMobile(phone)) {
-      showToast('رقم الجوال الأساسي يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
-      phoneInput.focus();
-      return;
-    }
-
-    if (!isValidSaudiMobile(altPhone)) {
-      showToast('رقم الواتساب / الإضافي يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
-      altPhoneInput.focus();
-      return;
-    }
-
-    if (!city) {
-      showToast('يجب اختيار المدينة قبل حفظ العميل', true);
-      citySelect.focus();
-      return;
-    }
-
-    const tempClient = {
-      id: editId ? Number(editId) : null,
-      name: clientName,
-      phone: phone,
-      client_type: isOffice ? 'مكتب عقاري' : ''
-    };
-    const autoType = computeClientType(tempClient, allListingsRef, allRequestsRef);
-
-    const payload = {
-      name: clientName,
-      phone: phone,
-      email: email || null,
-      city: city,
-      client_type: autoType,
-      notes: buildNotesWithMeta(pureNotes, region, phone, altPhone)
-    };
-
-    if (editId) {
-      const { error } = await db.from('clients').update(payload).eq('id', Number(editId));
-      if (error) {
-        console.error('Supabase clients update error:', error);
-        showToast('تعذر تحديث العميل: ' + error.message, true);
+      if (!cName) {
+        showToast('يرجى إدخال اسم العميل', true);
+        nameInput.focus();
         return;
       }
-      showToast(`تم التحديث (التصنيف: ${autoType})`);
-      resetClientForm();
-      await loadClients();
-    } else {
-      const { data: insertedRow, error } = await db
-        .from('clients')
-        .insert([payload])
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Supabase clients insert error:', error);
-        showToast('تعذر حفظ العميل: ' + error.message, true);
+      if (!cPhone || !/^05\d{8}$/.test(cPhone)) {
+        showToast('رقم الجوال يجب أن يكون 10 أرقام ويبدأ بـ 05', true);
+        phoneInput.focus();
+        return;
+      }
+      if (!cCity) {
+        showToast('يرجى اختيار المدينة', true);
+        citySelect.focus();
         return;
       }
 
-      showToast(`تم حفظ العميل في أول سطر (التصنيف: ${autoType})`);
-      resetClientForm();
+      if (editIdNum === null) {
+        const duplicateExisting = allClients.find(c =>
+          sanitizeSaudiDigits(c.phone) === cPhone ||
+          (normalizeLocKey(c.name) === normalizeLocKey(cName) && normalizeLocKey(c.city) === normalizeLocKey(cCity))
+        );
+        if (duplicateExisting) {
+          showToast(`العميل مسجل مسبقاً (#${Number(duplicateExisting.id)}) بنفس الجوال أو الاسم والمدينة`, true);
+          return;
+        }
+      }
 
-      filterType.value = '';
-      filterRegion.value = '';
-      fillCitySelect(filterCity, '', systemLocationsCache, 'كل المدن');
-      filterCity.value = '';
-      searchInput.value = '';
+      const payload = {
+        name: cName,
+        phone: cPhone,
+        city: cCity,
+        client_type: cType,
+        notes: cNotes
+      };
 
-      if (insertedRow) {
-        const newItem = { ...insertedRow, client_type: autoType, computed_type: autoType };
-        allClients = [newItem, ...allClients.filter(x => x.id !== newItem.id)];
-        renderClientsTable();
-      } else {
+      if (editIdNum !== null) {
+        const { error } = await db.from('clients').update(payload).eq('id', editIdNum);
+        if (error) {
+          showToast('خطأ في تحديث العميل: ' + error.message, true);
+          return;
+        }
+        showToast('تم تحديث بيانات العميل بنجاح');
+        resetClientForm();
         await loadClients();
-      }
+      } else {
+        const { data: insertedRow, error } = await db
+          .from('clients')
+          .insert([payload])
+          .select()
+          .single();
 
-      const tableEl = document.getElementById('clients-table');
-      if (tableEl) tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (error) {
+          showToast('خطأ في حفظ العميل: ' + error.message, true);
+          return;
+        }
+        showToast('تم حفظ العميل الجديد بنجاح');
+        resetClientForm();
+        if (insertedRow) {
+          allClients = [insertedRow, ...allClients.filter(x => toNumberOrNull(x.id) !== toNumberOrNull(insertedRow.id))];
+          renderClientsTable();
+        } else {
+          await loadClients();
+        }
+      }
+    } catch (err) {
+      showToast('خطأ غير متوقع: ' + (err.message || err), true);
+    } finally {
+      isSavingClient = false;
+      saveClientBtn.disabled = false;
     }
   });
 
   async function deleteClient(id) {
-    const target = allClients.find(x => x.id === id);
-    const label = target ? cleanVal(target.name) : `#${id}`;
-    if (!confirm(`هل تريد حذف العميل "${label}"؟`)) return;
+    const idNum = toNumberOrNull(id);
+    const target = allClients.find(x => toNumberOrNull(x.id) === idNum);
+    if (!target) return;
 
-    const { error } = await db
-      .from('clients')
-      .delete()
-      .eq('id', id);
+    const rel = await getClientRelationsSummary(target);
+    if (rel.hasRelations) {
+      alert(
+        `⛔ لا يمكن حذف العميل "${target.name}" لأن لديه سجلات مرتبطة في النظام:\n` +
+        `• العروض: ${rel.listingsCount}\n` +
+        `• الطلبات: ${rel.requestsCount}\n` +
+        `• الصفقات: ${rel.dealsCount}`
+      );
+      return;
+    }
 
+    if (!confirm(`هل تريد حذف العميل "${target.name}"؟`)) return;
+
+    const { error } = await db.from('clients').delete().eq('id', idNum);
     if (error) {
       showToast('خطأ في حذف العميل: ' + error.message, true);
     } else {
@@ -808,8 +459,17 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    bindPhoneSyncAndValidation();
-    bindLocationEvents();
+    phoneInput.addEventListener('input', () => {
+      phoneInput.value = sanitizeSaudiDigits(phoneInput.value);
+    });
+    citySelect.addEventListener('change', () => {
+      regionInput.value = inferRegionFromCity(citySelect.value);
+    });
+    filterType.addEventListener('change', renderClientsTable);
+    filterCity.addEventListener('change', renderClientsTable);
+    filterRegion.addEventListener('change', renderClientsTable);
+    searchInput.addEventListener('input', renderClientsTable);
+
     await loadClients();
   });
 </script>
