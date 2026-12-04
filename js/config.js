@@ -129,7 +129,7 @@ function openContactActionModal(phone, name = '') {
   }
 }
 
-// --- مزامنة تصنيف العميل تلقائياً حسب وجود عروض أو طلبات ---
+// --- مزامنة تصنيف العميل تلقائياً بأمان تام ---
 async function syncClientTypeInDB(clientId, phone, name) {
   try {
     const cleanPhone = sanitizeSaudiDigits(phone);
@@ -137,22 +137,38 @@ async function syncClientTypeInDB(clientId, phone, name) {
     if (!clientId && !cleanPhone && !cleanName) return;
 
     const [listingsRes, requestsRes] = await Promise.all([
-      db.from('listings').select('owner_name, owner_phone, phone, notes').range(0, 4999),
-      db.from('requests').select('client_name, client_phone, phone').range(0, 4999)
+      db.from('listings').select('*').range(0, 4999),
+      db.from('requests').select('*').range(0, 4999)
     ]);
+
+    // حماية: إذا فشل أي استعلام لا تغيّر تصنيف العميل أبداً
+    if (listingsRes.error || requestsRes.error) {
+      console.error('syncClientTypeInDB aborted due to query error:', listingsRes.error || requestsRes.error);
+      return;
+    }
 
     const listings = Array.isArray(listingsRes.data) ? listingsRes.data : [];
     const requests = Array.isArray(requestsRes.data) ? requestsRes.data : [];
 
-    const hasSeller = listings.some(l =>
-      (cleanPhone && (sanitizeSaudiDigits(l.owner_phone) === cleanPhone || sanitizeSaudiDigits(l.phone) === cleanPhone || (l.notes && sanitizeSaudiDigits(l.notes).includes(cleanPhone)))) ||
-      (cleanName && normalizeLocKey(l.owner_name) === cleanName)
-    );
+    const hasSeller = listings.some(l => {
+      const lPhones = [l.owner_phone, l.phone].map(sanitizeSaudiDigits).filter(Boolean);
+      const notesDigits = l.notes ? sanitizeSaudiDigits(l.notes) : '';
+      return (
+        (clientId && (toNumberOrNull(l.client_id) === toNumberOrNull(clientId) || toNumberOrNull(l.owner_id) === toNumberOrNull(clientId))) ||
+        (cleanPhone && (lPhones.includes(cleanPhone) || (notesDigits && notesDigits.includes(cleanPhone)))) ||
+        (cleanName && normalizeLocKey(l.owner_name) === cleanName)
+      );
+    });
 
-    const hasBuyer = requests.some(r =>
-      (cleanPhone && (sanitizeSaudiDigits(r.client_phone) === cleanPhone || sanitizeSaudiDigits(r.phone) === cleanPhone)) ||
-      (cleanName && normalizeLocKey(r.client_name) === cleanName)
-    );
+    const hasBuyer = requests.some(r => {
+      const rPhones = [r.client_phone, r.phone].map(sanitizeSaudiDigits).filter(Boolean);
+      const notesDigits = r.notes ? sanitizeSaudiDigits(r.notes) : '';
+      return (
+        (clientId && toNumberOrNull(r.client_id) === toNumberOrNull(clientId)) ||
+        (cleanPhone && (rPhones.includes(cleanPhone) || (notesDigits && notesDigits.includes(cleanPhone)))) ||
+        (cleanName && normalizeLocKey(r.client_name) === cleanName)
+      );
+    });
 
     let nextType = 'جديد';
     if (hasSeller && hasBuyer) nextType = 'بائع ومشتري';
@@ -163,8 +179,12 @@ async function syncClientTypeInDB(clientId, phone, name) {
       await db.from('clients').update({ client_type: nextType }).eq('id', Number(clientId));
     } else if (cleanPhone) {
       await db.from('clients').update({ client_type: nextType }).eq('phone', cleanPhone);
+    } else if (name) {
+      await db.from('clients').update({ client_type: nextType }).eq('name', String(name).trim());
     }
-  } catch (_) {}
+  } catch (err) {
+    console.error('syncClientTypeInDB exception:', err);
+  }
 }
 
 // --- ذاكرة المواقع الموحّدة (المناطق، المدن، الأحياء) ---
@@ -259,8 +279,8 @@ async function getClientRelationsSummary(client) {
   const cName = normalizeLocKey(client?.name);
 
   const [listingsRes, requestsRes, dealsRes] = await Promise.all([
-    db.from('listings').select('id, title, owner_name, owner_phone, phone, notes').range(0, 4999),
-    db.from('requests').select('id, title, client_name, client_phone, phone').range(0, 4999),
+    db.from('listings').select('*').range(0, 4999),
+    db.from('requests').select('*').range(0, 4999),
     db.from('deals').select('*').range(0, 4999)
   ]);
 
